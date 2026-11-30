@@ -1,6 +1,7 @@
 import { allPaths, getSite, resolve, REVALIDATE_SECONDS } from "@/lib/site/data";
 import { feedXml, sitemapIndex, sitemapXml } from "@/lib/site/sitemaps";
 import { guessRedirect } from "@/lib/site/guess";
+import { isHidden, unlinkHidden } from "@/lib/site/hidden";
 import { renderDocument } from "@/lib/site/render";
 import { isPreview } from "@/lib/preview";
 import { bundleServed } from "@/lib/site/bundles";
@@ -48,7 +49,8 @@ export async function GET(_req: Request, ctx: { params: Promise<{ path?: string[
   const path = `/${segments.map((s) => decodeURIComponent(s)).join("/")}${segments.length ? "/" : ""}`;
   const resolved = await resolve(path, site.fromCms);
   if (!resolved) return new Response("Not found", { status: 404 });
-  if (resolved.kind === "notFound") {
+  // A hidden page (lib/site/hidden.ts) stays a 404: never guessed onto another page.
+  if (resolved.kind === "notFound" && !isHidden(path)) {
     const target = guessRedirect(path, await allPaths(site.fromCms));
     if (target) return new Response(null, { status: 301, headers: { Location: target } });
   }
@@ -67,7 +69,8 @@ export async function GET(_req: Request, ctx: { params: Promise<{ path?: string[
   // One stylesheet instead of 22 to 26, only once that bundle is known to be served (lib/site/bundles.ts).
   const bundle = stylesheetBundle(rendered);
   const cssBundle = bundle && (await bundleServed(bundle)) ? bundle : undefined;
-  const html = tuneHtml(rendered, { cssBundle }).replace("</body>", `${tracker}${review}</body>`);
+  // Links to hidden pages (lib/site/hidden.ts) keep their words and lose the link.
+  const html = unlinkHidden(tuneHtml(rendered, { cssBundle })).replace("</body>", `${tracker}${review}</body>`);
   // Draft preview (lib/preview.ts): unpublished content is never cached or indexed.
   const draft = preview;
   return new Response(html, {
@@ -76,7 +79,7 @@ export async function GET(_req: Request, ctx: { params: Promise<{ path?: string[
       "Content-Type": "text/html; charset=UTF-8",
       "X-Content-Source": site.fromCms ? "cms" : "built-in",
       "Cache-Control": draft ? "private, no-store" : `public, s-maxage=${REVALIDATE_SECONDS}, stale-while-revalidate=86400`,
-      ...(draft ? { "X-Robots-Tag": "noindex, nofollow", "X-Preview": "drafts" } : {}),
+      ...(draft ? { "X-Robots-Tag": "noindex, nofollow", "X-Preview": "drafts" } : resolved.kind === "notFound" ? { "X-Robots-Tag": "noindex" } : {}),
     },
   });
 }
