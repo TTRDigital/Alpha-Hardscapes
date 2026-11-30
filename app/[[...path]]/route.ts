@@ -22,6 +22,10 @@ export async function generateStaticParams() {
   return paths.map((p) => ({ path: p.path.split("/").filter(Boolean) }));
 }
 
+/** TTR OS editing bar script (see the GET handler). */
+const REVIEW_BAR = "https://ttr-portal.vercel.app/api/site/notes/bar";
+const REVIEW_BAR_LOADER = `<script>(function(){try{if(location.hash.indexOf("ttr-review=")<0&&!localStorage.getItem("ttr-review"))return}catch(e){if(location.hash.indexOf("ttr-review=")<0)return}var s=document.createElement("script");s.defer=true;s.src="${REVIEW_BAR}";document.body.appendChild(s)})()</script>`;
+
 const SITEMAPS = new Set(["page-sitemap.xml", "post-sitemap.xml", "category-sitemap.xml", "author-sitemap.xml"]);
 
 export async function GET(_req: Request, ctx: { params: Promise<{ path?: string[] }> }) {
@@ -52,9 +56,11 @@ export async function GET(_req: Request, ctx: { params: Promise<{ path?: string[
   const ttrKey = process.env.NEXT_PUBLIC_TTR_SITE_KEY === "off" ? "" : process.env.NEXT_PUBLIC_TTR_SITE_KEY || "8ntBK6QgvLkKLHNYnBTF8Q";
   // Versioned address, cached for a year (TTR-2524); the key stays the same.
   const tracker = ttrKey ? `<script async src="https://portal.ttrdigitalmarketing.com/api/site/script/5a23a7758595" data-site="${ttrKey}"></script>` : "";
-  // TTR OS's "Suggest a change" bar, on Vercel previews only (never the live site). It does nothing unless the page was opened
-  // from the client's private review link (a review token after #); the client highlights words and leaves notes for TTR.
-  const review = process.env.VERCEL_ENV === "preview" ? '<script defer src="https://ttr-portal.vercel.app/api/site/notes/bar"></script>' : "";
+  // TTR OS's editing bar (the purple "Edit this page" chat). It does nothing unless the page was opened from the client's
+  // private review link (#ttr-review=<token>), so it is fetched only then: in draft mode and on Vercel previews the tag is
+  // printed as before; everywhere else (the live site too) a tiny inline check adds it only when the address has
+  // ttr-review= after # or this browser already holds a review token (localStorage "ttr-review"). Normal visitors download nothing.
+  const review = preview || process.env.VERCEL_ENV === "preview" ? `<script defer src="${REVIEW_BAR}"></script>` : REVIEW_BAR_LOADER;
   // tuneHtml: Tag Manager and reCAPTCHA after the first interaction, hero image preload, font preloads, lazy footer images (lib/site/tune.ts).
   const rendered = renderDocument(resolved, site.data, path, { projectId, dataset, origin });
   // One stylesheet instead of 22 to 26, only once that bundle is known to be served (lib/site/bundles.ts).
