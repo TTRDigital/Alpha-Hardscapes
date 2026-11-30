@@ -57,10 +57,11 @@ export async function GET(_req: Request, ctx: { params: Promise<{ path?: string[
   // Versioned address, cached for a year (TTR-2524); the key stays the same.
   const tracker = ttrKey ? `<script async src="https://portal.ttrdigitalmarketing.com/api/site/script/5a23a7758595" data-site="${ttrKey}"></script>` : "";
   // TTR OS's editing bar (the purple "Edit this page" chat). It does nothing unless the page was opened from the client's
-  // private review link (#ttr-review=<token>), so it is fetched only then: in draft mode and on Vercel previews the tag is
-  // printed as before; everywhere else (the live site too) a tiny inline check adds it only when the address has
-  // ttr-review= after # or this browser already holds a review token (localStorage "ttr-review"). Normal visitors download nothing.
-  const review = preview || process.env.VERCEL_ENV === "preview" ? `<script defer src="${REVIEW_BAR}"></script>` : REVIEW_BAR_LOADER;
+  // private review link (#ttr-review=<token>), so it is fetched only then: in draft mode (TTR OS review links go through
+  // /api/preview) the tag is printed; everywhere else, live site and Vercel previews alike, a tiny inline check adds it only
+  // when the address has ttr-review= after # or this browser already holds a review token (localStorage "ttr-review").
+  // Normal visitors download nothing extra. The site sends no Content-Security-Policy, so nothing blocks either host.
+  const review = preview ? `<script defer src="${REVIEW_BAR}"></script>` : REVIEW_BAR_LOADER;
   // tuneHtml: Tag Manager and reCAPTCHA after the first interaction, hero image preload, font preloads, lazy footer images (lib/site/tune.ts).
   const rendered = renderDocument(resolved, site.data, path, { projectId, dataset, origin });
   // One stylesheet instead of 22 to 26, only once that bundle is known to be served (lib/site/bundles.ts).
