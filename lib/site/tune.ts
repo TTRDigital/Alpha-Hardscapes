@@ -1,3 +1,4 @@
+import { serviceStack } from "./stack.ts";
 import heroImagesJson from "../generated/hero-images.json" with { type: "json" };
 import cssBundlesJson from "../generated/css-bundles.json" with { type: "json" };
 import webpJson from "../generated/webp.json" with { type: "json" };
@@ -455,6 +456,9 @@ export function tuneHtml(html: string, opts: { cssBundle?: string } = {}): strin
   const footer = out.indexOf("<footer");
   out = lazyImages(out, footer, footer < 0 ? -1 : out.indexOf("</footer>", footer));
   out = lazyImages(out, out.indexOf('id="ast-scroll-top"'), out.length);
+
+  // Phones: service sliders become a stack of cards (lib/site/stack.ts).
+  out = serviceStack(out);
 
   return out;
 }

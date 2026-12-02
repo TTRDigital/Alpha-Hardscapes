@@ -110,3 +110,17 @@ test("other pages keep the theme scripts deferred as before", () => {
   assert.match(out, /<script defer="" src="\/assets\/js\/0dfeceeb67a14d57b0cbe68ee88ad222\.js\?v=\d+"><\/script>/);
   assert.doesNotMatch(out, /requestAnimationFrame/);
 });
+
+test("service sliders get the phone card stack, other pages and ad landing pages do not", () => {
+  const withSlider = (bodyClass: string) =>
+    `<!doctype html><html><head></head><body class="${bodyClass}"><div class="elementor-element service-block-wrap e-con"><div class="e-con">A</div><div class="e-con">B</div></div></body></html>`;
+  const out = tuneHtml(withSlider("page-template-default page"));
+  assert.match(out, /<style id="ah-stack-css">[\s\S]*max-width:767px/);
+  assert.match(out, /<script id="ah-stack-js">[\s\S]*unslick[\s\S]*<\/script><\/body>/);
+  assert.match(out, /class="elementor-element service-block-wrap e-con"/, "markup unchanged; the script does the work in the browser");
+  const js = /<script id="ah-stack-js">([\s\S]*?)<\/script>/.exec(out)?.[1] ?? "";
+  assert.doesNotThrow(() => new Function(js), "the injected script is valid JavaScript");
+  assert.doesNotMatch(tuneHtml(withSlider("page-template page-template-elementor_canvas page")), /ah-stack/);
+  assert.doesNotMatch(tuneHtml(page('<div class="advantage-slider-wrapper"><div>x</div></div>')), /ah-stack/);
+  assert.doesNotMatch(tuneHtml(page('<div class="service-block-wrapper"><div>x</div></div>')), /ah-stack/);
+});
