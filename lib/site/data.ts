@@ -6,6 +6,7 @@ import { isPreview, previewReadToken } from "@/lib/preview";
 import { apiVersion, dataset, projectId } from "@/sanity/env";
 import { relativeUrl } from "@/lib/render/html";
 import { authorsFrom, buildSiteData, normalizePath, resolvePath, type SeedDoc } from "./local";
+import { isHidden, withoutHidden, withoutHiddenNav } from "./hidden";
 import type { ArchiveDoc, PageDoc, PageSummary, PostDoc, Resolved, SiteData } from "./render";
 
 /** ISR window for CMS content, in seconds. Publishing also refreshes via /api/revalidate. */
@@ -86,7 +87,25 @@ async function cmsSettings(): Promise<Settings | null> {
   return sanity<Settings>(SETTINGS);
 }
 
+/** Hidden pages (lib/site/hidden.ts) come out of the menus, the post list and the pages the blog links to. */
+function withoutHiddenPages(site: { data: SiteData; settings: Settings; fromCms: boolean }) {
+  const { data } = site;
+  return {
+    ...site,
+    data: {
+      ...data,
+      settings: { ...data.settings, header: withoutHiddenNav(data.settings.header), footer: withoutHiddenNav(data.settings.footer) },
+      posts: withoutHidden(data.posts),
+      pages: data.pages ? withoutHidden(data.pages) : data.pages,
+    },
+  };
+}
+
 export async function getSite(): Promise<{ data: SiteData; settings: Settings; fromCms: boolean }> {
+  return withoutHiddenPages(await loadSite());
+}
+
+async function loadSite(): Promise<{ data: SiteData; settings: Settings; fromCms: boolean }> {
   // SITE_CONTENT=local (and every Vercel preview deployment) forces the built-in copy.
   const settings = localContent() ? null : await cmsSettings();
   // Only trust settings that point at this site's header template.
@@ -115,8 +134,10 @@ export async function getSite(): Promise<{ data: SiteData; settings: Settings; f
 }
 
 export async function resolve(rawPath: string, fromCms: boolean): Promise<Resolved | null> {
-  if (!fromCms) return resolvePath(seed(), rawPath);
   const path = normalizePath(rawPath);
+  // A hidden page (lib/site/hidden.ts) answers like an address that never existed: the "Page not found" page.
+  if (isHidden(path)) return notFoundPage(fromCms);
+  if (!fromCms) return resolvePath(seed(), rawPath);
   const pageMatch = /^(.*\/)page\/(\d+)\/$/.exec(path);
   if (pageMatch) {
     const archive = await sanity<ArchiveDoc>(BY_PATH, { path: pageMatch[1] });
@@ -126,7 +147,11 @@ export async function resolve(rawPath: string, fromCms: boolean): Promise<Resolv
   if (doc?._type === "archivePage") return { kind: "archive", doc: doc as unknown as ArchiveDoc, page: 1 };
   if (doc?._type === "post") return { kind: "post", doc: doc as PostDoc };
   if (doc?._type === "page") return { kind: "page", doc: doc as PageDoc, ancestors: (doc.ancestorPaths as string[]) || [] };
-  const nf = await sanity<SeedDoc>(`*[_id == "notFound"][0]`);
+  return notFoundPage(true);
+}
+
+async function notFoundPage(fromCms: boolean): Promise<Resolved | null> {
+  const nf = fromCms ? await sanity<SeedDoc>(`*[_id == "notFound"][0]`) : seed().find((d) => d._id === "notFound");
   return nf ? { kind: "notFound", doc: nf as never } : null;
 }
 
@@ -138,5 +163,6 @@ export async function allPaths(fromCms: boolean): Promise<{ path: string; type: 
     : seed()
         .filter((d) => ["page", "post", "archivePage"].includes(d._type) && d.path)
         .map((d) => ({ path: d.path as string, _type: d._type, modified: (d.modified as string) || (d.seo as { modifiedTime?: string })?.modifiedTime, robots: (d.seo as { robots?: string })?.robots }));
-  return rows.map((r) => ({ path: r.path, type: r._type, modified: r.modified, noindex: /noindex/.test(r.robots || "") }));
+  // Hidden pages (lib/site/hidden.ts) are not routed: no static page, no sitemap entry, no slug guess.
+  return withoutHidden(rows).map((r) => ({ path: r.path, type: r._type, modified: r.modified, noindex: /noindex/.test(r.robots || "") }));
 }

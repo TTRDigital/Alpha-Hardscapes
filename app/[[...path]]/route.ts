@@ -1,6 +1,7 @@
 import { allPaths, getSite, resolve, REVALIDATE_SECONDS } from "@/lib/site/data";
 import { feedXml, sitemapIndex, sitemapXml } from "@/lib/site/sitemaps";
 import { guessRedirect } from "@/lib/site/guess";
+import { isHidden, unlinkHidden } from "@/lib/site/hidden";
 import { renderDocument } from "@/lib/site/render";
 import { isPreview } from "@/lib/preview";
 import { bundleServed } from "@/lib/site/bundles";
@@ -21,6 +22,10 @@ export async function generateStaticParams() {
   const paths = await allPaths(fromCms);
   return paths.map((p) => ({ path: p.path.split("/").filter(Boolean) }));
 }
+
+/** TTR OS editing bar script (see the GET handler). */
+const REVIEW_BAR = "https://ttr-portal.vercel.app/api/site/notes/bar";
+const REVIEW_BAR_LOADER = `<script>(function(){try{if(location.hash.indexOf("ttr-review=")<0&&!localStorage.getItem("ttr-review"))return}catch(e){if(location.hash.indexOf("ttr-review=")<0)return}var s=document.createElement("script");s.defer=true;s.src="${REVIEW_BAR}";document.body.appendChild(s)})()</script>`;
 
 const SITEMAPS = new Set(["page-sitemap.xml", "post-sitemap.xml", "category-sitemap.xml", "author-sitemap.xml"]);
 
@@ -44,7 +49,8 @@ export async function GET(_req: Request, ctx: { params: Promise<{ path?: string[
   const path = `/${segments.map((s) => decodeURIComponent(s)).join("/")}${segments.length ? "/" : ""}`;
   const resolved = await resolve(path, site.fromCms);
   if (!resolved) return new Response("Not found", { status: 404 });
-  if (resolved.kind === "notFound") {
+  // A hidden page (lib/site/hidden.ts) stays a 404: never guessed onto another page.
+  if (resolved.kind === "notFound" && !isHidden(path)) {
     const target = guessRedirect(path, await allPaths(site.fromCms));
     if (target) return new Response(null, { status: 301, headers: { Location: target } });
   }
@@ -52,15 +58,19 @@ export async function GET(_req: Request, ctx: { params: Promise<{ path?: string[
   const ttrKey = process.env.NEXT_PUBLIC_TTR_SITE_KEY === "off" ? "" : process.env.NEXT_PUBLIC_TTR_SITE_KEY || "8ntBK6QgvLkKLHNYnBTF8Q";
   // Versioned address, cached for a year (TTR-2524); the key stays the same.
   const tracker = ttrKey ? `<script async src="https://portal.ttrdigitalmarketing.com/api/site/script/5a23a7758595" data-site="${ttrKey}"></script>` : "";
-  // TTR OS's "Suggest a change" bar, on Vercel previews only (never the live site). It does nothing unless the page was opened
-  // from the client's private review link (a review token after #); the client highlights words and leaves notes for TTR.
-  const review = process.env.VERCEL_ENV === "preview" ? '<script defer src="https://ttr-portal.vercel.app/api/site/notes/bar"></script>' : "";
+  // TTR OS's editing bar (the purple "Edit this page" chat). It does nothing unless the page was opened from the client's
+  // private review link (#ttr-review=<token>), so it is fetched only then: in draft mode (TTR OS review links go through
+  // /api/preview) the tag is printed; everywhere else, live site and Vercel previews alike, a tiny inline check adds it only
+  // when the address has ttr-review= after # or this browser already holds a review token (localStorage "ttr-review").
+  // Normal visitors download nothing extra. The site sends no Content-Security-Policy, so nothing blocks either host.
+  const review = preview ? `<script defer src="${REVIEW_BAR}"></script>` : REVIEW_BAR_LOADER;
   // tuneHtml: Tag Manager and reCAPTCHA after the first interaction, hero image preload, font preloads, lazy footer images (lib/site/tune.ts).
   const rendered = renderDocument(resolved, site.data, path, { projectId, dataset, origin });
   // One stylesheet instead of 22 to 26, only once that bundle is known to be served (lib/site/bundles.ts).
   const bundle = stylesheetBundle(rendered);
   const cssBundle = bundle && (await bundleServed(bundle)) ? bundle : undefined;
-  const html = tuneHtml(rendered, { cssBundle }).replace("</body>", `${tracker}${review}</body>`);
+  // Links to hidden pages (lib/site/hidden.ts) keep their words and lose the link.
+  const html = unlinkHidden(tuneHtml(rendered, { cssBundle })).replace("</body>", `${tracker}${review}</body>`);
   // Draft preview (lib/preview.ts): unpublished content is never cached or indexed.
   const draft = preview;
   return new Response(html, {
@@ -69,7 +79,7 @@ export async function GET(_req: Request, ctx: { params: Promise<{ path?: string[
       "Content-Type": "text/html; charset=UTF-8",
       "X-Content-Source": site.fromCms ? "cms" : "built-in",
       "Cache-Control": draft ? "private, no-store" : `public, s-maxage=${REVALIDATE_SECONDS}, stale-while-revalidate=86400`,
-      ...(draft ? { "X-Robots-Tag": "noindex, nofollow", "X-Preview": "drafts" } : {}),
+      ...(draft ? { "X-Robots-Tag": "noindex, nofollow", "X-Preview": "drafts" } : resolved.kind === "notFound" ? { "X-Robots-Tag": "noindex" } : {}),
     },
   });
 }

@@ -1,4 +1,5 @@
 import wordpress from "./content/redirects.json" with { type: "json" };
+import { liveDestination } from "./lib/site/hidden.ts";
 
 /**
  * 301 redirects carried over from WordPress: the redirects the live site
@@ -31,7 +32,11 @@ const moved: Row[] = [
   { source: "/blog/feed/", destination: "/feed/" },
 ];
 
-export const redirectRows: Row[] = [...moved, ...(wordpress as Row[])];
+/**
+ * A redirect that points at a hidden page (lib/site/hidden.ts) goes straight to that page's replacement
+ * instead, in one hop. content/redirects.json keeps the original target, so un-hiding the page restores it.
+ */
+export const redirectRows: Row[] = [...moved, ...(wordpress as Row[])].map((r) => ({ ...r, destination: liveDestination(r.destination) }));
 
 export const redirects = redirectRows.map((r) => ({
   source: r.source,
