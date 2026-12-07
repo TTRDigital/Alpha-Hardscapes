@@ -1,9 +1,9 @@
 {
   "slug": "outdoor",
-  "title": "Alpha Hardscapes | Paver Patios & Walkways in CT | Last Spots for 2026",
-  "description": "Alpha Hardscapes builds paver patios and walkways in Cheshire, Fairfield County and New Haven County, CT. Only a few spots left this season. Free consultation.",
+  "title": "Alpha Hardscapes | Paver Patios & Walkways in CT | Now Booking Spring 2027",
+  "description": "Alpha Hardscapes builds paver patios and walkways in Cheshire, Fairfield County and New Haven County, CT. Now booking spring 2027. Free consultation.",
   "ogTitle": "Alpha Hardscapes | Paver Patios & Walkways in CT",
-  "ogDescription": "Only a few spots left this season. Free consultation. Call (472) 203-3284.",
+  "ogDescription": "Now booking spring 2027. Free consultation. Call (472) 203-3284.",
   "ogImage": "/images/hero-patio.jpg",
   "phone": {
     "display": "(472) 203-3284",
@@ -18,13 +18,13 @@
   "hero": {
     "image": "/images/hero-patio.jpg",
     "imageAlt": "Finished paver patio at a Connecticut home",
-    "eyebrow": "Only a few spots left for 2026",
+    "eyebrow": "Now booking spring 2027",
     "headline": "Paver Patios and Walkways\nin New Haven and Fairfield County",
     "paragraphs": [
       "Cheshire, CT hardscaping team. Properly compacted base, quality materials and a free consultation.",
-      "Our 2026 schedule is nearly full. Reach out now to grab one of the last spots this season."
+      "Plan now for spring 2027. Book a free on-site consultation and get on our spring schedule early."
     ],
-    "formTitle": "Claim Your Spot",
+    "formTitle": "Plan Your Spring Project",
     "button": "Get My Free Quote",
     "note": "We'll call you back to set up your free consultation.",
     "source": "Google Ads - Season End 2026",
@@ -48,17 +48,17 @@
     },
     {
       "type": "season",
-      "heading": "Only a few spots [[left this season]]",
+      "heading": "Now booking [[spring 2027]]",
       "paragraphs": [
-        "Hardscaping in Connecticut runs on the weather. Once the ground freezes, we can't dig and compact a proper base, and a patio built on a weak base is the one that sinks and cracks after the first winter.",
-        "So we only take on what we can finish the right way. Our 2026 calendar is close to full. When the last spots are gone, new projects move to our spring list."
+        "Hardscaping in Connecticut runs on the weather. A patio needs a base that is dug and compacted the right way, and that work waits for the ground to thaw in spring. Winter is a good time to plan.",
+        "Reach out now and we'll walk your property, talk through layout and materials, and get your project on our spring 2027 schedule early."
       ],
       "primaryCta": "Get Your Free Quote",
       "callCta": "Call (472) 203-3284",
       "steps": [
-        "Send the form or call us. We'll set up a free consultation at your property.",
-        "We walk the site with you, talk through layout and materials, and tell you honestly whether your project fits this season.",
-        "If it fits, you get one of our last spots. If not, you're first in line for spring."
+        "Send the form or call us. We'll set up a free on-site consultation at your property.",
+        "We walk the site with you, talk through layout and materials, and give you a clear, honest quote.",
+        "If you decide to go ahead, we put your project on our spring 2027 schedule."
       ]
     },
     {
@@ -119,7 +119,7 @@
           "text": "Fieldstone, bluestone or modern pavers, designed to match your home and your taste."
         }
       ],
-      "closing": "Whether it's for hosting friends or your morning coffee, a patio that's designed well changes how you use your yard. Talk to us now and we'll tell you if we can get yours in before the season ends.",
+      "closing": "Whether it's for hosting friends or your morning coffee, a patio that's designed well changes how you use your yard. Talk to us now and we'll help you plan yours for spring 2027.",
       "cta": "Call Us"
     },
     {
@@ -240,8 +240,8 @@
       "heading": "Frequently Asked Questions",
       "items": [
         {
-          "q": "Can you still fit my project in this season?",
-          "a": "We're booking the last few spots of the 2026 season now. Whether yours fits depends on its size and the weather, and we'll tell you straight at the free consultation. If it can't happen this year, you'll be first on our spring list.",
+          "q": "When can you start my project?",
+          "a": "We're booking projects for spring 2027 now. Building starts once the ground thaws and we can lay a proper base. At your free on-site consultation we'll talk through timing for your project and get you on the spring schedule.",
           "open": true
         },
         {
@@ -275,8 +275,8 @@
       "type": "final",
       "image": "/images/team-member.png",
       "imageAlt": "Alpha Hardscapes team member",
-      "heading": "Want One of the Last Spots This Season?",
-      "text": "If you've been thinking about a new patio or walkway, now's the time to ask. Contact Alpha Hardscapes for a free consultation anywhere in New Haven, Fairfield or in between. We only have a few spots left before the ground freezes.",
+      "heading": "Ready to Plan Your Spring 2027 Project?",
+      "text": "If you've been thinking about a new patio or walkway, now's a good time to plan. Contact Alpha Hardscapes for a free on-site consultation anywhere in New Haven, Fairfield or in between, and get on our spring 2027 schedule early.",
       "primaryCta": "Get Your Free Estimate",
       "callCta": "Call Us",
       "footerLogo": "/images/logo-footer.png",
