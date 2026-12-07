@@ -6,6 +6,7 @@ import { escapeHtml } from "../render/html.ts";
 import type { PtBlock } from "../render/portableText.ts";
 import { renderSeo, type Seo } from "../render/seo.ts";
 import { renderTpl, type ElImage, type Fields, type RenderContext } from "../render/template.ts";
+import { isTtrPage, TTR_DESIGN_ATTR, ttrPage } from "./ttr-page.ts";
 
 /**
  * Turns CMS documents into the full HTML document for a URL. Used by the
@@ -110,7 +111,6 @@ function archiveSeo(doc: ArchiveDoc, page: number, pages: number): Seo | undefin
 }
 
 export function renderDocument(resolved: Resolved, data: SiteData, path: string, opts: RenderOptions): string {
-  const { doc } = resolved;
   const values: Record<string, string> = {};
   const ctx: RenderContext = {
     path: resolved.kind === "archive" ? resolved.doc.path || path : path,
@@ -120,6 +120,9 @@ export function renderDocument(resolved: Resolved, data: SiteData, path: string,
     ancestorPaths: resolved.kind === "page" ? resolved.ancestors : [],
     image: { projectId: opts.projectId, dataset: opts.dataset },
   };
+  // A new page TTR OS wrote gets the content page template (lib/site/ttr-page.ts); every other document is used as stored.
+  const ttr = resolved.kind === "page" && isTtrPage(resolved.doc);
+  const doc = ttr ? ttrPage(resolved.doc as PageDoc, data, ctx) : resolved.doc;
   let seo = doc.seo;
   let bodyClass: string | undefined;
   // The blog design (lib/render/blog.ts) replaces the WordPress frame on posts and listings.
@@ -192,7 +195,9 @@ export function renderDocument(resolved: Resolved, data: SiteData, path: string,
   ).join("\n");
 
   const shell = shells[doc.shell || ""] || shells[defaultShell(data)] || "";
-  const html = renderTpl(shell, {}, ctx);
+  const rendered = renderTpl(shell, {}, ctx);
+  // The design gate's mark (TTR-3659): only on pages the TTR OS content page template rendered.
+  const html = ttr ? rendered.replace(/<body\b/, `<body ${TTR_DESIGN_ATTR}`) : rendered;
   return blog ? injectBlogAssets(html, blog.headLinks) : html;
 }
 
