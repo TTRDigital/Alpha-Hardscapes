@@ -6,6 +6,7 @@ import { renderDocument } from "@/lib/site/render";
 import { isPreview } from "@/lib/preview";
 import { bundleServed } from "@/lib/site/bundles";
 import { stylesheetBundle, tuneHtml } from "@/lib/site/tune";
+import { CONVERSION_SCRIPT } from "@/lib/site/conversions";
 import { dataset, projectId } from "@/sanity/env";
 
 /**
@@ -69,8 +70,8 @@ export async function GET(_req: Request, ctx: { params: Promise<{ path?: string[
   // One stylesheet instead of 22 to 26, only once that bundle is known to be served (lib/site/bundles.ts).
   const bundle = stylesheetBundle(rendered);
   const cssBundle = bundle && (await bundleServed(bundle)) ? bundle : undefined;
-  // Links to hidden pages (lib/site/hidden.ts) keep their words and lose the link.
-  const html = unlinkHidden(tuneHtml(rendered, { cssBundle })).replace("</body>", `${tracker}${review}</body>`);
+  // Links to hidden pages (lib/site/hidden.ts) keep their words and lose the link. CONVERSION_SCRIPT: phone_call_click and generate_lead for GA4 (TTR-3457).
+  const html = unlinkHidden(tuneHtml(rendered, { cssBundle })).replace("</body>", `${tracker}${CONVERSION_SCRIPT}${review}</body>`);
   // Draft preview (lib/preview.ts): unpublished content is never cached or indexed.
   const draft = preview;
   return new Response(html, {
