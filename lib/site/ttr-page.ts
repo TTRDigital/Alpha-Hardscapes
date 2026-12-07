@@ -336,7 +336,7 @@ export function withFaqData(schema: string | undefined, url: string, items: Qa[]
   return JSON.stringify({ "@context": "https://schema.org", "@graph": [...graph, faq] });
 }
 
-/* ---------------- the page (TTR-3659, direction A: "Sebastian's project guide") ---------------- */
+/* ---------------- the page (TTR-3659, direction B: "Before and after") ---------------- */
 
 /** The site's own words for the closing band, used when the writer sent no closing section (the home page's). */
 const HOME_CLOSING =
@@ -405,7 +405,7 @@ function ownerOf(data: SiteData, doc: PageDoc, byline: PtTextBlock | null) {
 
 const anchor = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60) || "section";
 
-/** The new page as a page document in the model page's frame and shell, laid out in direction A. */
+/** The new page as a page document in the model page's frame and shell, laid out in direction B. */
 export function ttrPage(doc: PageDoc, data: SiteData, ctx: RenderContext): PageDoc {
   const blocks = pageBlocks(doc as { content?: unknown; body?: unknown });
   const L = layout(blocks);
@@ -425,44 +425,56 @@ export function ttrPage(doc: PageDoc, data: SiteData, ctx: RenderContext): PageD
   const firstPara = L.intro.findIndex(simple);
   const lead = firstPara >= 0 && plain([L.intro[firstPara]]).length <= 420 ? [L.intro[firstPara]] : [];
   const opening = L.intro.filter((b) => !lead.includes(b));
-  // Banner photo: the engine's own main photo when the page has one, else the site's project photo on the subject.
-  const main = (doc as Fields).mainImage as ImgBlock | undefined;
-  const mainImg = main?.asset?._ref ? sanityImage(main, ctx, "100vw").replace("<img ", '<img fetchpriority="high" class="t2-hero-img" ').replace(/loading="lazy"\s*/, "") : "";
-  const hero = photos[0];
   // The writer's own byline line ("Written by ..."), with Sebastian's photo; else his name and role from the site.
   const face = img(OWNER.photo, OWNER.name, 200, 200, 'decoding="async"');
   const bylineLine = L.byline
     ? `<div class="t2-byline">${face}<span>${inline(L.byline).replace(owner.name, `<a href="${escapeAttr(owner.href)}" rel="author">${escapeHtml(owner.name)}</a>`)}</span></div>`
     : `<a class="t2-byline" href="${escapeAttr(owner.href)}">${face}<span>By <strong>${escapeHtml(owner.name)}</strong><br>${escapeHtml(OWNER.role)}</span></a>`;
-  const banner = `<section class="t2-hero">${mainImg || (hero ? photoHtml(hero, 'fetchpriority="high" decoding="async" class="t2-hero-img"') : "")}<div class="t2-hero-shade"></div><div class="t2-wrap t2-hero-in">
+  // Banner: the title beside real proof, a before and after of one of Alpha's projects (the engine's main photo when it has one).
+  const t = topic.toLowerCase();
+  const ba = BEFORE_AFTER.map((x, i) => ({ x, i, s: x.topics.reduce((n, w) => n + (t.includes(w) ? 1 : 0), 0) })).sort((a, b) => b.s - a.s || a.i - b.i)[0].x;
+  const main = (doc as Fields).mainImage as ImgBlock | undefined;
+  const mainImg = main?.asset?._ref ? sanityImage(main, ctx, "(max-width: 767px) 92vw, 620px").replace("<img ", '<img fetchpriority="high" ').replace(/loading="lazy"\s*/, "") : "";
+  const proof = mainImg
+    ? `<figure class="t3-proof">${mainImg}</figure>`
+    : `<figure class="t3-proof">${img(ba.src, ba.alt, ba.w, ba.h, 'fetchpriority="high" decoding="async"')}<figcaption>Before and after, an Alpha Hardscapes project</figcaption></figure>`;
+  const banner = `<section class="t3-hero"><div class="t2-wrap t3-hero-in"><div class="t3-hero-words">
     <h1>${escapeHtml(title)}</h1>${lead.length ? `<div class="t2-hero-lead">${renderPortableText(lead as PtBlock[])}</div>` : ""}
     ${bylineLine}
-    ${buttons()}</div></section>`;
+    ${buttons()}</div>${proof}</div></section>`;
+  // One short review in the strip, never one of the three shown further down.
+  const shown = reviewsFor(topic, 3);
+  const quick = REVIEWS.filter((r) => !shown.includes(r)).sort((a, b) => a.text.length - b.text.length)[0] || shown[0];
+  const strip = `<div class="t3-strip"><div class="t2-wrap"><span>${STARS}</span><span class="t3-strip-quote">“${escapeHtml(quick.text)}”</span><span class="t3-strip-who">${escapeHtml(quick.name)} · Google review</span></div></div>`;
 
-  // Trust strip: what the site and its Google reviews already say.
-  const trust = `<div class="t2-trust"><div class="t2-wrap"><span>${STARS} 5-star reviews on Google</span><span>Owned by ${escapeHtml(OWNER.name)}</span><span>Patios, walkways, walls and steps</span><span>Southern Connecticut</span></div></div>`;
-
-  // The text: a photo before every third section; one real before and after on longer pages.
-  const ba = BEFORE_AFTER.map((x, i) => ({ x, i, s: x.topics.reduce((n, w) => n + (topic.toLowerCase().includes(w) ? 1 : 0), 0) })).sort((a, b) => b.s - a.s || a.i - b.i)[0].x;
-  let used = 1;
+  // The text in rows: every other long section beside a project photo.
   const parts: string[] = [];
-  if (opening.length) parts.push(`<section class="t2-sec">${words(opening, ctx)}</section>`);
+  if (opening.length) parts.push(`<section class="t3-row t3-solo">${words(opening, ctx)}</section>`);
+  let used = 0;
+  let last = -2;
   L.sections.forEach((s, i) => {
-    if (i % 3 === 1 && i < L.sections.length - 1) {
-      if (i === 4 || (i === 1 && L.sections.length < 5)) parts.push(`<figure class="t2-photo t2-ba">${img(ba.src, ba.alt, ba.w, ba.h)}<figcaption>Before and after, an Alpha Hardscapes project</figcaption></figure>`);
-      else if (photos[used]) parts.push(`<figure class="t2-photo">${photoHtml(photos[used++])}</figure>`);
-    }
-    parts.push(`<section class="t2-sec">${s.title ? `<h2 id="${anchor(s.title)}">${escapeHtml(s.title)}</h2>` : ""}${words(s.body, ctx)}</section>`);
+    const text = `${s.title ? `<h2 id="${anchor(s.title)}">${escapeHtml(s.title)}</h2>` : ""}${words(s.body, ctx)}`;
+    const long = plain(s.body).length >= 450;
+    if (long && i - last >= 2 && i < L.sections.length - 1 && photos[used] && used < 3) {
+      const flip = used % 2 === 1;
+      parts.push(`<section class="t3-row t3-pair${flip ? " t3-flip" : ""}"><div class="t3-words">${text}</div><figure class="t2-photo t3-side">${photoHtml(photos[used++])}</figure></section>`);
+      last = i;
+    } else parts.push(`<section class="t3-row t3-solo">${text}</section>`);
   });
-  const menu = L.sections.filter((s) => s.title).length >= 3
-    ? `<nav class="t2-menu" aria-label="In this guide"><p class="t2-eyebrow">In this guide</p><ol>${L.sections.filter((s) => s.title).map((s) => `<li><a href="#${anchor(s.title)}">${escapeHtml(s.title)}</a></li>`).join("")}</ol></nav>`
+  const body = `<div class="t2-wrap t3-body">${parts.join("")}</div>`;
+
+  // Recent projects: the site's own photos on the subject that the rows did not use.
+  const gallery = photos.slice(used, used + 4);
+  const galleryHtml = gallery.length >= 3
+    ? `<section class="t2-band"><div class="t2-wrap"><h2 class="t3-h">Recent <span>Alpha Hardscapes</span> projects</h2><div class="t3-gallery">${gallery.map((p) => `<figure>${photoHtml(p)}</figure>`).join("")}</div></div></section>`
     : "";
-  const aside = `<aside class="t2-aside"><div class="t2-sticky"><div class="t2-card">${img(OWNER.photo, OWNER.name, 200, 200)}<p class="t2-card-name">${escapeHtml(owner.name)}</p><p class="t2-card-role">${escapeHtml(OWNER.role)}</p>${buttons("t2-stack")}</div>${menu}</div></aside>`;
-  const body = `<div class="t2-wrap t2-grid"><div class="t2-main">${parts.join("")}</div>${aside}</div>`;
 
-  // Reviews on the page's subject.
-  const reviews = `<section class="t2-band t2-reviews"><div class="t2-wrap"><h2>What homeowners say about <span>Sebastian and the crew</span></h2><div class="t2-review-grid">${reviewsFor(topic, 3).map((r) => reviewCard(r)).join("")}</div></div></section>`;
+  // A featured Google review on the subject, two more beside it.
+  const [featured, ...more] = reviewsFor(topic, 3);
+  const reviews = `<section class="t2-wrap t3-reviews"><figure class="t3-featured">${STARS}<blockquote>“${escapeHtml(featured.text)}”</blockquote><figcaption><strong>${escapeHtml(featured.name)}</strong> · Google review</figcaption></figure><div class="t3-more">${more.map((r) => reviewCard(r)).join("")}</div></section>`;
 
+  // Where Alpha works, in the site's own words.
+  const areas = `<section class="t3-areas"><div class="t2-wrap"><p class="t2-eyebrow">Where we work</p><p class="t3-areas-words">${escapeHtml(HOME_CLOSING.replace(/^.*?services across /, "Hardscaping, paver, masonry, and landscaping services across "))}</p>${buttons()}</div></section>`;
   // FAQ accordion in the site's own component, with FAQPage data.
   let faqHtml = "";
   if (L.faq && L.faq.items.length) {
@@ -494,7 +506,7 @@ export function ttrPage(doc: PageDoc, data: SiteData, ctx: RenderContext): PageD
     ],
   }, ctx);
 
-  const html = STYLE + `<div class="t2" data-ttr-direction="a">` + banner + trust + body + reviews + `</div>` + faqHtml + `<div class="t2">` + relatedHtml + authorBox + `</div>` + band;
+  const html = STYLE + `<div class="t2" data-ttr-direction="b">` + banner + strip + body + galleryHtml + reviews + areas + `</div>` + faqHtml + `<div class="t2">` + relatedHtml + authorBox + `</div>` + band;
   const url = doc.seo?.canonical || `https://alphahardscapes.com${path}`;
   return { ...doc, title, shell: P.shell, frameTpl: P.frameTpl, bodyClass: P.bodyClass, popups: P.popups, content: [raw(html)], seo: { ...(doc.seo || {}), schema: withFaqData(doc.seo?.schema, url, L.faq?.items || []) } } as PageDoc;
 }
@@ -554,6 +566,33 @@ const STYLE = `<style id="ttr-page">
 .t2-author img{width:120px;height:120px;border-radius:50%;object-fit:cover;object-position:top;background:var(--g)}
 .t2-author p{margin:4px 0;font-size:15px;line-height:1.6}.t2-author-name{font-weight:800;font-size:22px!important}
 .t2-author a{color:#6d8a00;font-weight:700;text-decoration:none}
+.t3-hero{background:#141414;padding:56px 0}
+.t3-hero-in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:48px;align-items:center}
+.t3-hero h1{color:#fff;font-size:42px;line-height:1.15;font-weight:800;margin:0}
+.t3-proof{margin:0;padding:10px;border-radius:22px;background:var(--g)}
+.t3-proof img{display:block;width:100%;height:auto;border-radius:14px}
+.t3-proof figcaption{font-size:13px;font-weight:700;color:#111;padding:8px 4px 0}
+.t3-strip{background:var(--g)}
+.t3-strip .t2-wrap{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:center;padding-top:14px;padding-bottom:14px;font-weight:600;color:#111}
+.t3-strip .t2-stars{color:#111}.t3-strip-quote{font-style:italic}.t3-strip-who{font-size:13px;opacity:.75}
+.t3-body{padding-top:56px;padding-bottom:30px}
+.t3-row{margin:0 0 56px}.t3-solo{max-width:820px}
+.t3-pair{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:48px;align-items:start}
+.t3-flip .t3-words{order:2}.t3-flip .t3-side{order:1}
+.t3-side{position:sticky;top:120px;margin:0}
+.t3-row h2,.t3-h{font-size:30px;line-height:1.25;font-weight:800;color:var(--g);margin:0 0 16px;scroll-margin-top:120px}
+.t3-h span{color:var(--ink)}
+.t3-gallery{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:20px}
+.t3-gallery figure{margin:0}.t3-gallery img{display:block;width:100%;aspect-ratio:1/1;height:auto;object-fit:cover;border-radius:14px}
+.t3-reviews{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:18px;align-items:start;padding-top:56px;padding-bottom:56px}
+.t3-featured{margin:0;background:#141414;color:#fff;border-radius:20px;padding:36px}
+.t3-featured blockquote{margin:16px 0 0;font-size:22px;line-height:1.5;font-weight:600;font-style:normal;color:#fff!important;border:0;padding:0}
+.t3-featured figcaption{margin-top:18px;color:rgba(255,255,255,.7);font-size:14px}.t3-featured strong{color:#fff}
+.t3-more{display:grid;gap:18px}
+.t3-areas{background:var(--soft);padding:48px 0}.t3-areas-words{font-size:20px;line-height:1.5;font-weight:600;max-width:880px;margin:10px 0 0}
+.t3-areas .t2-btn-line{color:var(--ink)!important}
+@media(max-width:1024px){.t3-hero-in,.t3-pair,.t3-reviews{grid-template-columns:1fr}.t3-flip .t3-words,.t3-flip .t3-side{order:0}.t3-side{position:static}.t3-gallery{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:767px){.t3-hero{padding:28px 0 36px}.t3-hero h1{font-size:30px}.t3-row h2,.t3-h{font-size:24px}.t3-featured{padding:24px}.t3-featured blockquote{font-size:18px}.t3-areas-words{font-size:17px}}
 @media(max-width:1024px){.t2-grid{grid-template-columns:1fr;gap:20px}.t2-aside{display:none}.t2-review-grid,.t2-cards{grid-template-columns:1fr}}
 @media(max-width:767px){.t2-hero{display:block;min-height:0}.t2-hero-img{position:relative;height:260px}.t2-hero-shade{display:none}.t2-hero-in{padding-top:24px;padding-bottom:32px;background:var(--dark)}.t2-hero h1{font-size:30px}
 .t2-sec h2,.t2-related h2,.t2-reviews h2{font-size:24px}.t2-author{flex-direction:column;align-items:flex-start}.t2-band{padding:44px 0}.t2-grid{padding-top:36px}}

@@ -37,7 +37,7 @@ test("existing pages keep their HTML and never carry the design mark", () => {
 });
 
 for (const [shape, make] of [["plain body", avonBody], ["node template", avonNodes]] as const) {
-  test(`a new page (${shape}) gets the v2 content page design (TTR-3659)`, () => {
+  test(`a new page (${shape}) gets the v2 content page design, direction B (TTR-3659)`, () => {
     const html = render(make());
     // The fire features page's frame and shell, and the design mark on <body>.
     assert.match(html, /<body data-ttr-design="alpha-v2" class="[^"]*elementor-page-4409/);
@@ -45,16 +45,18 @@ for (const [shape, make] of [["plain body", avonBody], ["node template", avonNod
     // Banner: one H1, a real project photo, Sebastian's byline with his photo, the quote button and the phone.
     assert.equal(count(html, /<h1\b/g), 1);
     assert.match(html, /<h1>Hardscaping in Avon, CT: Patios, Walls &amp; Outdoor Living<\/h1>/);
-    assert.match(html, /class="t2-hero-img"/);
+    assert.match(html, /<figure class="t3-proof"><img [^>]*before-after-\d-e\d+\.png/);
     assert.match(html, /class="t2-byline">.*Written by <a href="\/author\/sebastian\/" rel="author">Sebastian Ullrich<\/a>, owner of Alpha Hardscapes/);
     assert.match(html, /sebastian-ullrich-alpha-hardscapes\.jpg/);
     assert.match(html, /Get Your Free Estimate/);
     assert.match(html, /href="tel:4752276896"/);
     // Sections as H2s with anchors and the guide menu; a real before and after; real Google reviews.
     for (const h of ["What is hardscaping?", "How do I get a project quote?"]) assert.ok(html.includes(`>${h}</h2>`), h);
-    assert.match(html, /aria-label="In this guide"/);
-    assert.match(html, /before-after-\d-e\d+\.png/);
-    assert.equal(count(html, /class="t2-review /g), 3);
+    assert.match(html, /class="t3-row t3-pair/);
+    assert.match(html, /class="t3-featured"/);
+    assert.equal(count(html, /class="t2-review /g), 2);
+    assert.match(html, /class="t3-gallery"/);
+    assert.match(html, /Where we work/);
     // FAQ: the site's accordion, first answer open, one FAQPage in the data (the engine's).
     assert.equal(count(html, /<details id="e-n-accordion-item-ttr\d"/g), 5);
     assert.equal(count(html, /<details[^>]*open=""/g), 1);
@@ -93,7 +95,7 @@ test("every word the writer sent is on the page, in order", () => {
 test("a page with no byline, no FAQ data and no closing section", () => {
   const html = render(stepsBody());
   // The engine's main photo is the banner; its body photo stays where the writer put it.
-  assert.match(html, /<img fetchpriority="high" class="t2-hero-img" [^>]*89abcdef0123456789abcdef0123456789abcdef-1600x1200\.jpg/);
+  assert.match(html, /<figure class="t3-proof"><img fetchpriority="high" [^>]*89abcdef0123456789abcdef0123456789abcdef-1600x1200\.jpg/);
   assert.match(html, /<figure class="ttr-figure"><img [^>]*0123456789abcdef0123456789abcdef01234567-1200x900\.jpg/);
   assert.match(html, /<ol><li>Measure the rise of the slope\.<\/li>/);
   // FAQPage added from the accordion, the engine's Article kept.
