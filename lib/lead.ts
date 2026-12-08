@@ -3,12 +3,11 @@ import "server-only";
 /**
  * Delivers a website form submission. Every destination is optional and
  * configured with environment variables (see .env.example):
- * - GHL_WEBHOOK_URL: GoHighLevel inbound webhook (flat JSON)
+ * - GHL_WEBHOOK_URL: GoHighLevel inbound webhook (flat JSON). Only ever an environment variable (Vercel):
+ *   the webhook is a secret and this repository is public (tests/lead.test.ts fails on any webhook address).
  * - RESEND_API_KEY + LEAD_EMAIL_TO (+ LEAD_EMAIL_FROM): email notification
  */
 
-/** GoHighLevel inbound webhook for website leads (GHL_WEBHOOK_URL overrides it). */
-const GHL_WEBHOOK = "https://services.leadconnectorhq.com/hooks/lrPBYGPJ5Pp68Mqe7rNd/webhook-trigger/696ad4ed-5819-4ace-9aa5-82d3e08217e2";
 
 export type Lead = {
   form: string;
@@ -61,8 +60,15 @@ export async function deliverLead(lead: Lead) {
   const [first, ...rest] = name.trim().split(/\s+/);
   const tasks: Promise<void>[] = [];
 
-  const webhook = clean(process.env.GHL_WEBHOOK_URL) || GHL_WEBHOOK;
-  if (/^https?:\/\//.test(webhook)) {
+  const webhook = clean(process.env.GHL_WEBHOOK_URL);
+  if (!/^https?:\/\//.test(webhook)) {
+    // Loud on purpose: without it no website lead reaches GoHighLevel. The visitor is asked to call (unless the email copy
+    // went out), the TTR OS tracker in the page still records the submission, and the lead is in this log line.
+    console.error(
+      `[lead] GHL_WEBHOOK_URL is ${webhook ? "not a URL" : "not set"}: this lead was NOT sent to GoHighLevel. Set it in Vercel (Project Settings > Environment Variables). Lead:`,
+      JSON.stringify(lead),
+    );
+  } else {
     tasks.push(
       post(webhook, {
         method: "POST",

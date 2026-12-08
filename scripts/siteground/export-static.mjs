@@ -19,8 +19,8 @@
  *     (_sg/404.php, like lib/site/guess.ts)
  *
  * Usage: node scripts/siteground/export-static.mjs [http://127.0.0.1:3000]
- * Env: NEXT_PUBLIC_SITE_URL (the live origin), GHL_WEBHOOK_URL (optional
- * override of the webhook in lib/lead.ts).
+ * Env: NEXT_PUBLIC_SITE_URL (the live origin), GHL_WEBHOOK_URL (required: the
+ * GoHighLevel inbound webhook, a GitHub secret; never in the code).
  */
 import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -152,10 +152,9 @@ async function main() {
   }
 
   // ---- forms
-  const leadSrc = readFileSync(join(ROOT, "lib/lead.ts"), "utf8");
   const routeSrc = readFileSync(join(ROOT, "app/wp-admin/admin-ajax.php/route.ts"), "utf8");
-  const webhook = (process.env.GHL_WEBHOOK_URL || "").trim() || (leadSrc.match(/https:\/\/services\.leadconnectorhq\.com\/hooks\/[^"'`\s]+/) || [""])[0];
-  if (!webhook) throw new Error("No GoHighLevel webhook found (lib/lead.ts or GHL_WEBHOOK_URL)");
+  const webhook = (process.env.GHL_WEBHOOK_URL || "").trim();
+  if (!webhook) throw new Error("GHL_WEBHOOK_URL is not set (the GoHighLevel inbound webhook, a repository secret)");
   const phone = (routeSrc.match(/Please call us at ([^."]+)/) || [, ""])[1];
   const formFields = JSON.parse(readFileSync(join(ROOT, "content/form-fields.json"), "utf8"));
   write(
