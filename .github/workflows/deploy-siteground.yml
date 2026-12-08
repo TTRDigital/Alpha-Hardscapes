@@ -12,7 +12,7 @@
 #   SG_FTP_SERVER    FTP host from SiteGround Site Tools > Site > FTP Accounts
 #   SG_FTP_USERNAME  FTP account whose folder is the site's public_html
 #   SG_FTP_PASSWORD
-#   GHL_WEBHOOK_URL  optional: overrides the GoHighLevel webhook in lib/lead.ts
+#   GHL_WEBHOOK_URL  required: the GoHighLevel inbound webhook (never in the code)
 # Until SG_FTP_SERVER is set the upload is skipped (build check only).
 #
 # The upload only adds and replaces files: nothing already on the server
