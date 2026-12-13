@@ -1,6 +1,11 @@
 // Lead form of the season-end ad page (/patios-walkways/, Kia, Nov 6). Sends each request to the GoHighLevel inbound webhook (GHL_SEASON_WEBHOOK_URL in
 // Vercel, set by a person, never in the page) and to TTR OS (the client's Leads page), so a lead is never lost to one side being down. The visitor
 // gets a thank-you when either side took it. Never blocks on one side failing; each call gives up after 5 seconds.
+// TTR OS: with TTR_FORM_SECRET set (server only), the send is signed and counts only when TTR OS answers that it kept the lead
+// (lib/ttr-os-signed.ts, TTR-4129). Without it the send is unsigned as before, and TTR OS's empty 204 can't tell a kept lead
+// from a refused one. A 4xx used to count as sent too; now only a 2xx does.
+import { answerOf, prepareSend } from "../../../lib/ttr-os-signed.ts";
+
 const SITE_KEY = process.env.NEXT_PUBLIC_TTR_SITE_KEY || "8ntBK6QgvLkKLHNYnBTF8Q";
 const OS_URL = process.env.TTR_OS_URL || "https://portal.ttrdigitalmarketing.com";
 const ORIGIN = "https://alphahardscapes.com";
@@ -21,7 +26,14 @@ export async function POST(req: Request) {
     tasks.push(fetch(hook, { method: "POST", headers: { "content-type": "application/json" }, signal: AbortSignal.timeout(5000), body: JSON.stringify({ fullName: name, email, phone, projectAddress: address, source }) }).then((r) => r.ok).catch(() => false));
   }
   const os = new URLSearchParams({ k: SITE_KEY, p: "/patios-walkways/", r: req.headers.get("referer") || "", u: `${ORIGIN}/patios-walkways/?utm_source=google&utm_medium=cpc&utm_campaign=season-end-2026`, f_name: name, f_phone: phone, f_email: email, f_message: `${address ? `Project address: ${address}. ` : ""}${source}` });
-  tasks.push(fetch(`${OS_URL}/api/site/form`, { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded", "user-agent": ua || "Mozilla/5.0 (alphahardscapes.com form)", "x-forwarded-for": ip, origin: ORIGIN }, body: os, signal: AbortSignal.timeout(5000) }).then((r) => r.status < 500).catch(() => false));
+  const send = prepareSend(os, { "content-type": "application/x-www-form-urlencoded", "user-agent": ua || "Mozilla/5.0 (alphahardscapes.com form)", "x-forwarded-for": ip, origin: ORIGIN }, ip);
+  tasks.push(fetch(`${OS_URL}/api/site/form`, { method: "POST", headers: send.headers, body: send.body, signal: AbortSignal.timeout(5000) })
+    .then(async (r) => {
+      const answer = await answerOf(r, send.signed);
+      if (!answer.delivered) console.error(`[season-lead] ${answer.log}`); // status and TTR OS's reason words only, never the visitor's details
+      return answer.delivered;
+    })
+    .catch((err) => { console.error(`[season-lead] TTR OS unreachable (${(err as Error)?.name || "error"}): lead not delivered there`); return false; }));
   const done = await Promise.all(tasks);
   if (!done.some(Boolean)) return Response.json({ ok: false, error: "We could not send that. Please call (472) 203-3284." }, { status: 502 });
   return Response.json({ ok: true });
