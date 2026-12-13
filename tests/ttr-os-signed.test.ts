@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createHmac, timingSafeEqual } from "node:crypto";
-import { answerOf, formSecret, prepareSend, readAnswer, signature, signedBody } from "../lib/ttr-os-signed.ts";
+import { answerOf, formSecret, MAX_BODY, prepareSend, readAnswer, signature, signedBody } from "../lib/ttr-os-signed.ts";
 
 /*
  * The signed send to TTR OS (TTR-4129): with the form secret, a lead counts as delivered only when TTR OS says it kept it;
@@ -48,6 +48,24 @@ test("with the form secret: the body carries ttr_bot, ttr_ip and ttr_ts, and TTR
   assert.ok(!ttrOsAccepts(s.body as string, s.headers["x-ttr-signature"], "b".repeat(64), p.get("ttr_ts"), now), "another secret fails");
   assert.ok(!ttrOsAccepts(`${s.body}&f_x=1`, s.headers["x-ttr-signature"], SECRET, p.get("ttr_ts"), now), "a changed body fails");
   assert.equal(signature(signedBody(BASE(), "1.2.3.4", now), SECRET), signature(signedBody(BASE(), "1.2.3.4", now), SECRET));
+});
+
+test("a very long message still fits what TTR OS reads, so the signature holds; ordinary fields are untouched", () => {
+  const now = Date.now();
+  for (const long of ["x".repeat(30_000), "\u6f22".repeat(20_000)]) {
+    const base = BASE();
+    base.set("f_message", long);
+    base.set("f_other", long);
+    const raw = signedBody(base, "203.0.113.7", now);
+    assert.ok(raw.length <= MAX_BODY, `body is ${raw.length} characters`);
+    const p = new URLSearchParams(raw);
+    assert.ok((p.get("f_message") ?? "").length > 0);
+    assert.equal(p.get("f_email"), "pat@example.com");
+    assert.equal(p.get("ttr_ts"), String(now));
+    const s = prepareSend(base, HEADERS, "203.0.113.7", { TTR_FORM_SECRET: SECRET }, now);
+    assert.ok(ttrOsAccepts((s.body as string).slice(0, MAX_BODY), s.headers["x-ttr-signature"], SECRET, String(now), now));
+  }
+  assert.equal(new URLSearchParams(signedBody(BASE(), "1.1.1.1", now)).get("f_name"), "Pat Example");
 });
 
 test("unsigned: any 2xx counts, as before (TTR OS's 204 can't say more)", () => {

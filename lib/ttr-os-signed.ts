@@ -25,13 +25,26 @@ export function formSecret(env: Record<string, string | undefined> = process.env
   return (env.TTR_FORM_SECRET ?? "").trim();
 }
 
-/** The exact string to send and sign: the usual fields plus ttr_bot, ttr_ip and ttr_ts. */
+/** TTR OS reads at most this many characters of a body, and checks the signature on what it read; it keeps 2,000 characters of a field. */
+export const MAX_BODY = 60_000, MAX_FIELD = 2_000;
+
+/**
+ * The exact string to send and sign: the usual fields plus ttr_bot, ttr_ip and ttr_ts. Each value is cut to what TTR OS keeps,
+ * and, if the encoded body would still pass what TTR OS reads (a very long message in a script that encodes long), the longest
+ * value is cut further until it fits, so the signature is always checked on the whole body.
+ */
 export function signedBody(base: URLSearchParams, visitorIp: string, now: number = Date.now()): string {
-  const body = new URLSearchParams(base);
-  body.set("ttr_bot", "unknown");
-  body.set("ttr_ip", visitorIp.split(",")[0].trim().slice(0, 64));
-  body.set("ttr_ts", String(now));
-  return body.toString();
+  const entries = [...base].map(([k, v]): [string, string] => [k, v.slice(0, MAX_FIELD)]);
+  entries.push(["ttr_bot", "unknown"], ["ttr_ip", visitorIp.split(",")[0].trim().slice(0, 64)], ["ttr_ts", String(now)]);
+  let body = new URLSearchParams(entries).toString();
+  while (body.length > MAX_BODY - 1_000) {
+    let longest = 0;
+    for (let i = 1; i < entries.length; i++) if (entries[i][1].length > entries[longest][1].length) longest = i;
+    if (entries[longest][1].length < 16) break;
+    entries[longest][1] = entries[longest][1].slice(0, Math.floor(entries[longest][1].length / 2));
+    body = new URLSearchParams(entries).toString();
+  }
+  return body;
 }
 
 /** x-ttr-signature: lowercase hex HMAC-SHA256 of the raw body, keyed with the form secret. */
