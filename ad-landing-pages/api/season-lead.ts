@@ -14,9 +14,9 @@ export async function POST(req: Request) {
   const source = clean(form.get("source"), 80) || "Google Ads - Season End 2026";
   const page = clean(form.get("page"), 20) === "go" ? "go" : "outdoor";
   const path = page === "go" ? "/go/" : "/patios-walkways/";
-  const campaign = page === "go" ? "go-landing" : "season-end-2026";
-  // The visitor's real landing URL (keeps gclid and utm_*), sent by the page. Only the pages' own hosts are accepted.
-  let landing = `${ORIGIN}${path}?utm_source=google&utm_medium=cpc&utm_campaign=${campaign}`, lpath = path;
+  // The visitor's real landing URL (keeps gclid and utm_*), sent by the page. Only the pages' own hosts are accepted. Without it, the bare
+  // page address: never made-up Google Ads codes, which made TTR OS count the lead as a Google Ads lead.
+  let landing = `${ORIGIN}${path}`, lpath = path;
   try {
     const u = new URL(clean(form.get("landingUrl"), 1500));
     if (u.protocol === "https:" && /(^|\.)alphahardscapes\.com$|\.vercel\.app$/.test(u.hostname)) { landing = u.toString(); lpath = u.pathname; }
