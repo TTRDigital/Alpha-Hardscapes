@@ -110,7 +110,7 @@ export function render(c, { css, icons, script }) {
     </div>
   </div>
 </section>`,
-    reviews: (s) => `<section class="reviews">
+    reviews: (s) => `<section class="reviews" id="reviews">
   <div class="wrap">
     <div class="head">
       <div>
@@ -131,7 +131,7 @@ export function render(c, { css, icons, script }) {
     <p style="margin-bottom:0">${t(s.text)}</p>
   </div>
 </section>`,
-    area: (s) => `<section class="area">
+    area: (s) => `<section class="area" id="service-area">
   <div class="wrap">
     <h2>${t(s.heading)}</h2>
     <p>${t(s.text)}</p>
@@ -141,7 +141,7 @@ export function render(c, { css, icons, script }) {
     </div>
   </div>
 </section>`,
-    faq: (s) => `<section class="faq">
+    faq: (s) => `<section class="faq" id="faq">
   <div class="wrap">
     <h2>${t(s.heading)}</h2>
     ${s.items.map((i) => `<details${i.open ? " open" : ""}><summary>${t(i.q)}</summary><p>${t(i.a)}</p></details>`).join("\n    ")}
