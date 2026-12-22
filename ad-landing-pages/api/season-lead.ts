@@ -6,6 +6,14 @@ const OS_URL = process.env.TTR_OS_URL || "https://portal.ttrdigitalmarketing.com
 const ORIGIN = "https://alphahardscapes.com";
 const clean = (v: FormDataEntryValue | null, n: number) => String(v ?? "").replace(/[\u0000-\u001F\u007F]/g, " ").trim().slice(0, n);
 
+// The Google ad click ids from the landing URL, so GoHighLevel can keep them on the contact and booked estimates can be sent back to Google Ads as
+// offline conversions (TTR-5111). Only the ones present are sent; each is a short token, never anything else from the URL.
+const clickIds = (landing: string) => {
+  const out: Record<string, string> = {};
+  try { const q = new URL(landing).searchParams; for (const k of ["gclid", "gbraid", "wbraid"]) { const v = (q.get(k) || "").trim(); if (/^[A-Za-z0-9_-]{8,200}$/.test(v)) out[k] = v; } } catch { /* none */ }
+  return out;
+};
+
 export async function POST(req: Request) {
   let form: FormData;
   try { form = await req.formData(); } catch { return Response.json({ ok: false, error: "Bad request." }, { status: 400 }); }
@@ -28,7 +36,7 @@ export async function POST(req: Request) {
   const tasks: Promise<boolean>[] = [];
   const hook = process.env.GHL_SEASON_WEBHOOK_URL;
   if (hook && /^https:\/\//.test(hook)) {
-    tasks.push(fetch(hook, { method: "POST", headers: { "content-type": "application/json" }, signal: AbortSignal.timeout(5000), body: JSON.stringify({ fullName: name, email, phone, projectAddress: address, source, page }) }).then((r) => r.ok).catch(() => false));
+    tasks.push(fetch(hook, { method: "POST", headers: { "content-type": "application/json" }, signal: AbortSignal.timeout(5000), body: JSON.stringify({ fullName: name, email, phone, projectAddress: address, source, page, ...clickIds(landing), landingUrl: landing }) }).then((r) => r.ok).catch(() => false));
   }
   const os = new URLSearchParams({ k: SITE_KEY, p: lpath, r: ref, u: landing, f_name: name, f_phone: phone, f_email: email, f_message: `${address ? `Project address: ${address}. ` : ""}${source}` });
   tasks.push(fetch(`${OS_URL}/api/site/form`, { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded", "user-agent": ua || "Mozilla/5.0 (alphahardscapes.com form)", "x-forwarded-for": ip, origin: ORIGIN }, body: os, signal: AbortSignal.timeout(5000) }).then((r) => r.status < 500).catch(() => false));
