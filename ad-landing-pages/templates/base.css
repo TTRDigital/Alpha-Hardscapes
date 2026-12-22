@@ -6,7 +6,7 @@
   html{scroll-behavior:smooth}
   section[id]{scroll-margin-top:80px} /* sitelinks to #gallery, #reviews, #service-area, #faq land below the fixed header */
   body{font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:var(--ink);background:#fff;line-height:1.6;overflow-x:hidden}
-  img{max-width:100%;display:block}
+  img{max-width:100%;height:auto;display:block} /* height:auto: images carry width and height (no layout jump while loading) */
   a{color:inherit;text-decoration:none}
   .wrap{max-width:1240px;margin:0 auto;padding:0 20px}
   h1,h2,h3{line-height:1.15;font-weight:800}
@@ -38,6 +38,8 @@
   .hero h1{color:#fff;font-size:clamp(2.4rem,5vw,3.75rem);margin-bottom:22px;text-shadow:0 2px 12px rgba(0,0,0,.4)}
   .hero p{color:#fff;font-size:1.25rem;font-weight:500;text-shadow:0 1px 8px rgba(0,0,0,.4);max-width:620px}
   .hero p + p{margin-top:14px;font-size:1.05rem}
+  .hero p.sub{color:var(--lime);font-weight:700;font-size:1.2rem;margin:-6px 0 18px;text-shadow:0 1px 3px rgba(0,0,0,.85),0 1px 12px rgba(0,0,0,.5);text-wrap:balance}
+  .hero p.sub + p{margin-top:0;font-size:1.25rem}
   .quote h2{font-family:Georgia,serif;color:#fff;text-align:center;font-size:1.9rem;font-weight:700;margin-bottom:22px;text-shadow:0 1px 8px rgba(0,0,0,.4)}
   .quote form{display:grid;gap:12px}
   .quote input{height:46px;border:0;border-radius:var(--radius);padding:0 14px;font-size:1rem;background:#fff}
@@ -46,6 +48,14 @@
   .quote .ok{display:none;background:#fff;border-radius:var(--radius);padding:22px;text-align:center;font-weight:600}
   .torn{position:absolute;left:0;right:0;bottom:-2px;transform:translateY(50%);z-index:3;pointer-events:none}
   .torn img{width:100%;height:auto}
+
+  /* Towns we serve (under the hero; drawn above the hero's white torn edge so it can sit close to it) */
+  .towns{position:relative;z-index:3;padding:76px 0 0;text-align:center}
+  .towns h2{font-size:clamp(1.6rem,3vw,2.25rem);margin-bottom:20px}
+  .towns ul{list-style:none;display:flex;flex-wrap:wrap;justify-content:center;gap:10px;max-width:900px;margin:0 auto}
+  .towns li{display:inline-flex;align-items:center;gap:6px;background:#fff;border:1px solid var(--line);border-radius:999px;padding:8px 16px;font-weight:600;font-size:.95rem;box-shadow:0 1px 3px rgba(0,0,0,.05)}
+  .towns li svg{width:16px;height:16px;color:var(--lime);flex:0 0 16px}
+  .towns + .split.first{padding-top:80px}
 
   /* Split sections */
   .split{padding:90px 0}
@@ -203,6 +213,11 @@
     .cta{grid-template-columns:1fr}
     .cta .txt{padding:32px 24px}
     .split.first{padding-top:110px}
+    .hero p.sub{font-size:1.05rem;margin:-8px 0 14px}
+    .towns{padding-top:52px}
+    .towns ul{gap:8px}
+    .towns li{padding:6px 12px;font-size:.9rem}
+    .towns + .split.first{padding-top:60px}
     body{padding-bottom:76px}
     .mbar{display:flex;gap:12px;position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);padding:12px;z-index:60;box-shadow:0 -4px 10px rgba(0,0,0,.1)}
     .mbar a{flex:1;height:48px}

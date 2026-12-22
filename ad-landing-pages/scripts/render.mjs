@@ -6,19 +6,54 @@ const t = (s) => esc(s).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>").replace
 const ico = (n) => `<svg><use href="#i-${attr(n)}"/></svg>`;
 const SAFE_URL = (u) => (/^(https:\/\/|\/|#|tel:)/.test(u) ? u : "#");
 
-export const TRACKING = { awId: "AW-16968251670", formLabel: "RJK6COyQ89YcEJbyi5s_", phoneLabel: "wQkzCO-Q89YcEJbyi5s_" };
+// Google Ads tag, account 816-147-4744. awId and the two labels are live conversions: form sent and phone link clicked.
+// callLabel: Google forwarding number (the "Calls from a website" conversion, TTR-5110). Paste the label from Google Ads here:
+// Goals > Conversions > the "Calls from a website" action > Tag setup > Install the tag yourself. Google shows
+// gtag('config', 'AW-16968251670/<label>', { phone_conversion_number: ... }); copy only the part after the slash.
+// While callLabel is empty, the page has no extra gtag call at all. callPages: the pages that get it (by slug).
+// This is Google's own feature: Google's tag shows a forwarding number to visitors who came from an ad, so calls count as conversions.
+// Our own number swap (number.js) stays off (Kia, Nov 16, TTR-2206); never add one.
+export const TRACKING = { awId: "AW-16968251670", formLabel: "RJK6COyQ89YcEJbyi5s_", phoneLabel: "wQkzCO-Q89YcEJbyi5s_", callLabel: "", callPages: ["outdoor"] };
 const OS_FORM = "/api/season-lead"; // posts to TTR OS (/api/site/form) and the GHL webhook, see api/season-lead.ts
 
-export function render(c, { css, icons, script }) {
+// The forwarding number config line, or "" (label empty, page not listed, or a label that doesn't look like one).
+export function callConfig(c, tr = TRACKING) {
+  if (!tr.callLabel || !tr.callPages.includes(c.slug) || !/^[\w-]+$/.test(tr.callLabel)) return "";
+  return `gtag('config',${JSON.stringify(`${tr.awId}/${tr.callLabel}`)},{phone_conversion_number:${JSON.stringify(c.phone.display)}});`;
+}
+
+// Images (TTR-5110, mobile speed): templates/images.json lists the smaller WebP copies made by scripts/images.py.
+// An image that isn't listed (a new path from Sanity, the go. page photos) is shown as it was, with no srcset.
+// o: sizes, lazy, priority (the hero photo), cls, data (extra attributes, already escaped).
+function pic(images, src, alt, o = {}) {
+  const m = images[src], v = (m && m.v) || [];
+  const fallback = v.length ? (v.filter(([w]) => w <= 1280).pop() || v[0])[1] : src;
+  const a = [o.cls ? `class="${attr(o.cls)}"` : "", `src="${attr(fallback)}"`];
+  if (v.length > 1) a.push(`srcset="${attr(v.map(([w, p]) => `${p} ${w}w`).join(", "))}"`, `sizes="${attr(o.sizes || "100vw")}"`);
+  if (m) a.push(`width="${m.w}"`, `height="${m.h}"`);
+  a.push(`alt="${attr(alt)}"`);
+  if (o.lazy) a.push(`loading="lazy" decoding="async"`);
+  if (o.priority) a.push(`fetchpriority="high"`);
+  if (o.data) a.push(o.data);
+  return `<img ${a.filter(Boolean).join(" ")}>`;
+}
+// The hero photo fills the hero with object-fit: cover. Desktop: the full width. Tablets: the tall hero makes the photo about 1050px wide.
+// Phones: the photo is drawn about 1000px wide but sits under a dark overlay and the form, so phones get roughly one photo pixel
+// per screen pixel (375px phone at 2x takes the 960 copy, 3x phones the 1280) instead of a 2 MB copy.
+const HERO_SIZES = "(max-width: 600px) 420px, (max-width: 1024px) 1050px, 100vw";
+const fullSize = (images, src) => { const v = (images[src] && images[src].v) || []; return v.length ? v[v.length - 1][1] : src; };
+
+export function render(c, { css, icons, script, images = {} }) {
   const ph = c.phone, tel = (cls = "btn", label = "Call Us", icon = true) =>
     `<a class="${cls}" href="tel:${attr(ph.tel)}" data-phone-link>${t(label)}${icon ? " " + ico("phone") : ""}</a>`;
+  const img = (src, alt, o) => pic(images, src, alt, o);
   const h = c.hero;
   const heroHtml = `<section class="hero">
-  <div class="hero-bg"><img src="${attr(h.image)}" alt="${attr(h.imageAlt)}"></div>
+  <div class="hero-bg">${img(h.image, h.imageAlt, { priority: true, sizes: HERO_SIZES })}</div>
   <div class="wrap">
     <div class="copy">
       ${h.eyebrow ? `<span class="eyebrow">${t(h.eyebrow)}</span>` : ""}
-      <h1>${t(h.headline)}</h1>
+      <h1>${t(h.headline)}</h1>${h.subheadline ? `\n      <p class="sub">${t(h.subheadline)}</p>` : ""}
       ${h.paragraphs.map((p) => `<p>${t(p)}</p>`).join("\n      ")}
       ${h.heroButtons ? `<div class="hero-btns"><a class="btn" href="tel:${attr(ph.tel)}" data-phone-link>${ico("phone")} <span data-phone-text>${esc(ph.display)}</span></a>${h.galleryLabel ? `<a class="btn ghost" href="#gallery">${t(h.galleryLabel)}</a>` : ""}</div>` : ""}
     </div>
@@ -39,12 +74,23 @@ export function render(c, { css, icons, script }) {
       <div class="ok" id="form-ok">${esc(h.thanks).split("{phone}").join(`<a href="tel:${attr(ph.tel)}" data-phone-link><b data-phone-text>${esc(ph.display)}</b></a>`)}</div>
     </div>
   </div>
-  <div class="torn"><img src="/images/torn-edge-white.png" alt=""></div>
+  <div class="torn">${img("/images/torn-edge-white.png", "", { sizes: "100vw" })}</div>
 </section>`;
+
+  // Towns list right under the hero (TTR-5110). Kept outside sections so a Sanity doc without it doesn't drop it.
+  const tw = c.towns;
+  const townsHtml = tw && (tw.items || []).length ? `<section class="towns" id="towns">
+  <div class="wrap">
+    <h2>${t(tw.heading)}</h2>
+    <ul>
+      ${tw.items.map((x) => `<li>${ico("pin")}${t(x)}</li>`).join("\n      ")}
+    </ul>
+  </div>
+</section>` : "";
 
   const R = {
     split: (s) => {
-      const img = `<div class="media ${attr(s.imageStyle || "img-a")}"><img src="${attr(s.image)}" alt="${attr(s.imageAlt)}"></div>`;
+      const media = `<div class="media ${attr(s.imageStyle || "img-a")}">${img(s.image, s.imageAlt, { lazy: true, sizes: "(max-width: 768px) 440px, (max-width: 1024px) calc(100vw - 40px), 572px" })}</div>`;
       const body = `<div>
       <h2>${t(s.heading)}</h2>
       ${(s.paragraphs || []).map((p) => `<p>${t(p)}</p>`).join("\n      ")}
@@ -52,7 +98,7 @@ export function render(c, { css, icons, script }) {
       ${(s.items || []).length ? `<ul class="checks">\n${s.items.map((i) => `        <li>${ico("check")}<span>${t(i)}</span></li>`).join("\n")}\n      </ul>` : ""}
       ${tel("btn", s.cta || "Call Us")}
     </div>`;
-      return `<section class="split${s.first ? " first" : ""}">\n  <div class="wrap">\n    ${s.imageSide === "right" ? body + "\n    " + img : img + "\n    " + body}\n  </div>\n</section>`;
+      return `<section class="split${s.first ? " first" : ""}">\n  <div class="wrap">\n    ${s.imageSide === "right" ? body + "\n    " + media : media + "\n    " + body}\n  </div>\n</section>`;
     },
     season: (s) => `<section class="season">
   <div class="wrap">
@@ -88,15 +134,15 @@ export function render(c, { css, icons, script }) {
   <div class="wrap">
     <h2>${t(s.heading)}</h2>
     <div class="gallery">
-      ${s.images.map((i) => `<button type="button"><img src="${attr(i.image)}" alt="${attr(i.alt)}" loading="lazy"></button>`).join("\n      ")}
+      ${s.images.map((i) => `<button type="button">${img(i.image, i.alt, { lazy: true, sizes: "(max-width: 1024px) 50vw, 300px", data: `data-full="${attr(fullSize(images, i.image))}"` })}</button>`).join("\n      ")}
     </div>
   </div>
 </section>
 <div class="lightbox" id="lightbox"><button aria-label="Close">&times;</button><img alt=""></div>`,
     why: (s) => `<section class="why">
-  <div class="why-bg"><img src="${attr(s.backgroundImage)}" alt=""></div>
+  <div class="why-bg">${img(s.backgroundImage, "")}</div>
   <div class="wrap">
-    <div class="mark"><img src="${attr(s.markImage)}" alt="${attr(s.markAlt)}"></div>
+    <div class="mark">${img(s.markImage, s.markAlt, { lazy: true })}</div>
     <div>
       <h2>${t(s.heading)}</h2>
       <p class="intro">${t(s.intro)}</p>
@@ -148,10 +194,10 @@ export function render(c, { css, icons, script }) {
   </div>
 </section>`,
     final: (s) => `<section class="final">
-  <div class="under"><img src="/images/torn-edge-lime.png" alt=""><div></div></div>
+  <div class="under">${img("/images/torn-edge-lime.png", "", { lazy: true, sizes: "100vw" })}<div></div></div>
   <div class="wrap">
     <div class="cta">
-      <div class="pic"><img src="${attr(s.image)}" alt="${attr(s.imageAlt)}"></div>
+      <div class="pic">${img(s.image, s.imageAlt, { lazy: true, sizes: "(max-width: 768px) 75vw, 362px" })}</div>
       <div class="txt">
         <h2>${t(s.heading)}</h2>
         ${s.text ? `<p>${t(s.text)}</p>` : ""}
@@ -163,7 +209,7 @@ export function render(c, { css, icons, script }) {
     </div>
     <footer>
       <div class="row">
-        <img src="${attr(s.footerLogo)}" alt="Alpha Hardscapes logo">
+        ${img(s.footerLogo, "Alpha Hardscapes logo", { lazy: true })}
         <nav><a href="#quote-form">${t(s.footerLinks[0])}</a><a href="tel:${attr(ph.tel)}" data-phone-link>${t(s.footerLinks[1])}</a></nav>
       </div>
       ${s.address || s.email ? `<p class="contact">${[s.address ? esc(s.address) : "", s.email ? `<a href="mailto:${attr(s.email)}">${esc(s.email)}</a>` : ""].filter(Boolean).join(" &nbsp;|&nbsp; ")}</p>` : ""}
@@ -193,10 +239,10 @@ export function render(c, { css, icons, script }) {
 <meta property="og:image" content="${attr(c.ogImage || h.image)}">
 <link rel="icon" href="/images/logo.png">
 
-<!-- Google Ads tag, account 816-147-4744 -->
+<!-- Google Ads tag, account 816-147-4744 (loaded once; the forwarding number line, when set, reuses it: TRACKING in scripts/render.mjs) -->
 <script async src="https://www.googletagmanager.com/gtag/js?id=${TRACKING.awId}"></script>
-<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','${TRACKING.awId}');</script>
-<!-- Call number: /number.js (Pro Wildlife version, Alpha site key); inert until the number pool exists in TTR OS. -->
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','${TRACKING.awId}');${callConfig(c)}</script>
+<!-- /number.js: our own number swap is off (Kia, Nov 16, TTR-2206). It only clears a number an earlier visit stored. -->
 <script src="/number.js" defer></script>
 
 <style>
@@ -210,7 +256,7 @@ ${icons}
 
 <header>
   <div class="wrap">
-    <a href="#top"><img class="logo" src="${attr(head.logo)}" alt="${attr(head.logoAlt)}"></a>
+    <a href="#top">${img(head.logo, head.logoAlt, { cls: "logo" })}</a>
     <div class="head-right">
       <a class="head-phone" href="tel:${attr(ph.tel)}" data-phone-link>${ico("phone")}<span data-phone-text>${esc(ph.display)}</span></a>
       <a class="btn" href="#quote-form"><span class="long">${t(head.ctaLong)}</span><span class="short">${t(head.ctaShort)}</span>${ico("chev")}</a>
@@ -220,7 +266,7 @@ ${icons}
 
 <main id="top">
 ${heroHtml}
-
+${townsHtml ? "\n" + townsHtml + "\n" : ""}
 ${secs.join("\n\n")}
 
 </main>

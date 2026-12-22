@@ -1,6 +1,6 @@
 // Shared page behaviour: call number, slider, lightbox, lead form, conversions.
 (function(){
-  // Call number: /number.js swaps phone links and text for ad visitors once Alpha's number pool exists in TTR OS; until then it does nothing.
+  // Call number: our own swap is off (TTR-2206). Google's forwarding number, when its label is set in TRACKING (scripts/render.mjs), is Google's own tag.
   var shown=function(){return (document.querySelector('[data-phone-text]')||{}).textContent||'us';};
 
   var s=document.getElementById('why-slider');
@@ -15,7 +15,7 @@
   if(lb){
     var big=lb.querySelector('img');
     document.querySelectorAll('.gallery button').forEach(function(b){
-      b.addEventListener('click',function(){var i=b.querySelector('img');big.src=i.src;big.alt=i.alt;lb.classList.add('open');});
+      b.addEventListener('click',function(){var i=b.querySelector('img');big.src=i.dataset.full||i.currentSrc||i.src;big.alt=i.alt;lb.classList.add('open');});
     });
     lb.addEventListener('click',function(e){if(e.target!==big)lb.classList.remove('open');});
     document.addEventListener('keydown',function(e){if(e.key==='Escape')lb.classList.remove('open');});

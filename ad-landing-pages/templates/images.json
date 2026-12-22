@@ -1,0 +1,266 @@
+{
+ "/images/hero-patio.jpg": {
+  "w": 3024,
+  "h": 4032,
+  "v": [
+   [
+    640,
+    "/images/opt/hero-patio-640.webp"
+   ],
+   [
+    960,
+    "/images/opt/hero-patio-960.webp"
+   ],
+   [
+    1280,
+    "/images/opt/hero-patio-1280.webp"
+   ],
+   [
+    1600,
+    "/images/opt/hero-patio-1600.webp"
+   ],
+   [
+    1920,
+    "/images/opt/hero-patio-1920.webp"
+   ]
+  ]
+ },
+ "/images/patio-fire-pit.webp": {
+  "w": 1920,
+  "h": 1440,
+  "v": [
+   [
+    480,
+    "/images/opt/patio-fire-pit-480.webp"
+   ],
+   [
+    800,
+    "/images/opt/patio-fire-pit-800.webp"
+   ],
+   [
+    1200,
+    "/images/opt/patio-fire-pit-1200.webp"
+   ]
+  ]
+ },
+ "/images/walkway-new-england.webp": {
+  "w": 1440,
+  "h": 1440,
+  "v": [
+   [
+    480,
+    "/images/opt/walkway-new-england-480.webp"
+   ],
+   [
+    800,
+    "/images/opt/walkway-new-england-800.webp"
+   ],
+   [
+    1200,
+    "/images/opt/walkway-new-england-1200.webp"
+   ]
+  ]
+ },
+ "/images/project-1.webp": {
+  "w": 1536,
+  "h": 2048,
+  "v": [
+   [
+    400,
+    "/images/opt/project-1-400.webp"
+   ],
+   [
+    800,
+    "/images/opt/project-1-800.webp"
+   ],
+   [
+    1200,
+    "/images/opt/project-1-1200.webp"
+   ]
+  ]
+ },
+ "/images/project-2.webp": {
+  "w": 1920,
+  "h": 1440,
+  "v": [
+   [
+    400,
+    "/images/opt/project-2-400.webp"
+   ],
+   [
+    800,
+    "/images/opt/project-2-800.webp"
+   ],
+   [
+    1200,
+    "/images/opt/project-2-1200.webp"
+   ]
+  ]
+ },
+ "/images/project-3.webp": {
+  "w": 1536,
+  "h": 2048,
+  "v": [
+   [
+    400,
+    "/images/opt/project-3-400.webp"
+   ],
+   [
+    800,
+    "/images/opt/project-3-800.webp"
+   ],
+   [
+    1200,
+    "/images/opt/project-3-1200.webp"
+   ]
+  ]
+ },
+ "/images/project-4.jpg": {
+  "w": 1440,
+  "h": 1800,
+  "v": [
+   [
+    400,
+    "/images/opt/project-4-400.webp"
+   ],
+   [
+    800,
+    "/images/opt/project-4-800.webp"
+   ],
+   [
+    1200,
+    "/images/opt/project-4-1200.webp"
+   ]
+  ]
+ },
+ "/images/project-5.jpg": {
+  "w": 240,
+  "h": 300,
+  "v": [
+   [
+    240,
+    "/images/opt/project-5-240.webp"
+   ]
+  ]
+ },
+ "/images/project-6.jpg": {
+  "w": 1024,
+  "h": 478,
+  "v": [
+   [
+    400,
+    "/images/opt/project-6-400.webp"
+   ],
+   [
+    800,
+    "/images/opt/project-6-800.webp"
+   ],
+   [
+    1024,
+    "/images/opt/project-6-1024.webp"
+   ]
+  ]
+ },
+ "/images/project-7.webp": {
+  "w": 1209,
+  "h": 605,
+  "v": [
+   [
+    400,
+    "/images/opt/project-7-400.webp"
+   ],
+   [
+    800,
+    "/images/opt/project-7-800.webp"
+   ],
+   [
+    1200,
+    "/images/opt/project-7-1200.webp"
+   ]
+  ]
+ },
+ "/images/project-8.jpg": {
+  "w": 1440,
+  "h": 810,
+  "v": [
+   [
+    400,
+    "/images/opt/project-8-400.webp"
+   ],
+   [
+    800,
+    "/images/opt/project-8-800.webp"
+   ],
+   [
+    1200,
+    "/images/opt/project-8-1200.webp"
+   ]
+  ]
+ },
+ "/images/team-member.png": {
+  "w": 637,
+  "h": 635,
+  "v": [
+   [
+    400,
+    "/images/opt/team-member-400.webp"
+   ],
+   [
+    637,
+    "/images/opt/team-member-637.webp"
+   ]
+  ]
+ },
+ "/images/torn-edge-white.png": {
+  "w": 2880,
+  "h": 586,
+  "v": [
+   [
+    828,
+    "/images/opt/torn-edge-white-828.webp"
+   ],
+   [
+    1440,
+    "/images/opt/torn-edge-white-1440.webp"
+   ],
+   [
+    2880,
+    "/images/opt/torn-edge-white-2880.webp"
+   ]
+  ]
+ },
+ "/images/torn-edge-lime.png": {
+  "w": 1440,
+  "h": 293,
+  "v": [
+   [
+    828,
+    "/images/opt/torn-edge-lime-828.webp"
+   ],
+   [
+    1440,
+    "/images/opt/torn-edge-lime-1440.webp"
+   ]
+  ]
+ },
+ "/images/logo.png": {
+  "w": 300,
+  "h": 42,
+  "v": []
+ },
+ "/images/logo-footer.png": {
+  "w": 622,
+  "h": 83,
+  "v": []
+ },
+ "/images/logo-graphic.png": {
+  "w": 507,
+  "h": 500,
+  "v": []
+ },
+ "/images/why-background.png": {
+  "w": 1440,
+  "h": 842,
+  "v": []
+ }
+}
