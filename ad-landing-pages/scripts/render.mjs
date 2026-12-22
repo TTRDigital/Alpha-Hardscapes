@@ -90,7 +90,7 @@ export function render(c, { css, icons, script, images = {} }) {
 
   const R = {
     split: (s) => {
-      const media = `<div class="media ${attr(s.imageStyle || "img-a")}">${img(s.image, s.imageAlt, { lazy: true, sizes: "(max-width: 768px) 440px, (max-width: 1024px) calc(100vw - 40px), 572px" })}</div>`;
+      const media = `<div class="media ${attr(s.imageStyle || "img-a")}">${img(s.image, s.imageAlt, { lazy: true, sizes: "(max-width: 1024px) calc(100vw - 40px), 572px" })}</div>`;
       const body = `<div>
       <h2>${t(s.heading)}</h2>
       ${(s.paragraphs || []).map((p) => `<p>${t(p)}</p>`).join("\n      ")}
