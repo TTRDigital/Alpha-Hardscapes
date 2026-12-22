@@ -5,6 +5,11 @@
   "outputDirectory": "dist",
   "cleanUrls": true,
   "trailingSlash": false,
+  "functions": {
+    "api/season-lead.ts": {
+      "maxDuration": 30
+    }
+  },
   "headers": [
     {
       "source": "/images/(.*)",
