@@ -27,6 +27,11 @@ export async function generateStaticParams() {
 /** TTR OS editing bar script (see the GET handler). */
 const REVIEW_BAR = "https://ttr-portal.vercel.app/api/site/notes/bar";
 const REVIEW_BAR_LOADER = `<script>(function(){try{if(location.hash.indexOf("ttr-review=")<0&&!localStorage.getItem("ttr-review"))return}catch(e){if(location.hash.indexOf("ttr-review=")<0)return}var s=document.createElement("script");s.defer=true;s.src="${REVIEW_BAR}";document.body.appendChild(s)})()</script>`;
+// TTR OS's edit bar (TTR-3857, TTR-5113): the client's "Edit your website" link from the portal opens a page with #ttr-edit=<token>; the bar then lets them
+// change words and photos, and every change waits for TTR's OK before it goes live. Like the review bar, it is fetched only when the address has ttr-edit=
+// after # or this browser already holds an edit token, so normal visitors download nothing extra. Only TTR OS's own host.
+const EDIT_BAR = "https://portal.ttrdigitalmarketing.com/api/site/edit/bar";
+const EDIT_BAR_LOADER = `<script>(function(){var k="ttr-edit",on=location.hash.indexOf(k+"=")>=0;try{on=on||!!localStorage.getItem(k)||!!sessionStorage.getItem(k)}catch(e){}if(!on)return;var s=document.createElement("script");s.defer=true;s.src="${EDIT_BAR}";document.body.appendChild(s)})()</script>`;
 
 const SITEMAPS = new Set(["page-sitemap.xml", "post-sitemap.xml", "category-sitemap.xml", "author-sitemap.xml"]);
 
@@ -71,7 +76,7 @@ export async function GET(_req: Request, ctx: { params: Promise<{ path?: string[
   const bundle = stylesheetBundle(rendered);
   const cssBundle = bundle && (await bundleServed(bundle)) ? bundle : undefined;
   // Links to hidden pages (lib/site/hidden.ts) keep their words and lose the link. CONVERSION_SCRIPT: phone_call_click and generate_lead for GA4 (TTR-3457).
-  const html = unlinkHidden(tuneHtml(rendered, { cssBundle })).replace("</body>", `${tracker}${CONVERSION_SCRIPT}${review}</body>`);
+  const html = unlinkHidden(tuneHtml(rendered, { cssBundle })).replace("</body>", `${tracker}${CONVERSION_SCRIPT}${review}${EDIT_BAR_LOADER}</body>`);
   // Draft preview (lib/preview.ts): unpublished content is never cached or indexed.
   const draft = preview;
   return new Response(html, {
