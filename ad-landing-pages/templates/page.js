@@ -31,6 +31,7 @@
       .then(function(){
         if(window.gtag)gtag('event','conversion',{send_to:TRACK.form});
         f.style.display='none'; ok.style.display='block';
+        ok.scrollIntoView({block:'center'}); // with the form gone, the answer can stand above a phone's screen
       })
       .catch(function(){
         btn.disabled=false; btn.textContent=TRACK.button;
