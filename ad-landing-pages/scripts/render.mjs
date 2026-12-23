@@ -1,5 +1,7 @@
 // Renders one landing page (content object) to a full HTML document. No dependencies.
 // Content strings are plain text with three tiny marks: "\n" = line break, **bold**, [[highlight]].
+import { textingBoxes } from "./texting.mjs";
+
 const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 const attr = (s) => esc(s).replace(/"/g, "&quot;");
 const t = (s) => esc(s).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>").replace(/\[\[(.+?)\]\]/g, '<span class="hl">$1</span>').replace(/\n/g, "<br>");
@@ -35,6 +37,7 @@ export function render(c, { css, icons, script }) {
         <button class="btn" type="submit">${t(h.button)}</button>
         <p class="note">${t(h.note)}</p>
         ${h.consent ? `<p class="note consent">${t(h.consent)}</p>` : ""}
+        ${textingBoxes}
       </form>
       <div class="ok" id="form-ok">${esc(h.thanks).split("{phone}").join(`<a href="tel:${attr(ph.tel)}" data-phone-link><b data-phone-text>${esc(ph.display)}</b></a>`)}</div>
     </div>
