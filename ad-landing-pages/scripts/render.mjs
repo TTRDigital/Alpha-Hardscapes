@@ -13,7 +13,7 @@ const SAFE_URL = (u) => (/^(https:\/\/|\/|#|tel:)/.test(u) ? u : "#");
 // While callLabel is empty, the page has no extra gtag call at all. callPages: the pages that get it (by slug).
 // This is Google's own feature: Google's tag shows a forwarding number to visitors who came from an ad, so calls count as conversions.
 // Our own number swap (number.js) stays off (Kia, Nov 16, TTR-2206); never add one.
-export const TRACKING = { awId: "AW-16968251670", formLabel: "RJK6COyQ89YcEJbyi5s_", phoneLabel: "wQkzCO-Q89YcEJbyi5s_", callLabel: "", callPages: ["outdoor"] };
+export const TRACKING = { awId: "AW-16968251670", formLabel: "RJK6COyQ89YcEJbyi5s_", phoneLabel: "wQkzCO-Q89YcEJbyi5s_", callLabel: "H1vMCJafotIdEJbyi5s_", callPages: ["outdoor"] };
 const OS_FORM = "/api/season-lead"; // posts to TTR OS (/api/site/form) and the GHL webhook, see api/season-lead.ts
 
 // The forwarding number config line, or "" (label empty, page not listed, or a label that doesn't look like one).
