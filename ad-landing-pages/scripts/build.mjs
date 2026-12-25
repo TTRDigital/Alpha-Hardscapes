@@ -29,6 +29,8 @@ async function fetchSanity() {
 const css = readFileSync(join(ROOT, "templates/base.css"), "utf8").trimEnd();
 const icons = readFileSync(join(ROOT, "templates/icons.svg"), "utf8").trimEnd();
 const script = readFileSync(join(ROOT, "templates/page.js"), "utf8").trimEnd();
+// Smaller WebP copies of the photos, made by scripts/images.py (srcset, width and height on each <img>).
+const images = JSON.parse(readFileSync(join(ROOT, "templates/images.json"), "utf8"));
 
 rmSync(OUT, { recursive: true, force: true });
 mkdirSync(OUT, { recursive: true });
@@ -44,7 +46,7 @@ for (const f of readdirSync(join(ROOT, "content")).filter((x) => x.endsWith(".js
     try { page = merge(base, normalizeSanityDoc(doc)); from = "Sanity"; } catch (e) { console.log(`[build] ${base.slug}: Sanity doc ignored (${e.message})`); }
   }
   mkdirSync(join(OUT, base.slug), { recursive: true });
-  writeFileSync(join(OUT, base.slug, "index.html"), render(page, { css, icons, script }));
+  writeFileSync(join(OUT, base.slug, "index.html"), render(page, { css, icons, script, images }));
   console.log(`[build] ${base.slug}: ${from}`);
 }
 if (!existsSync(join(OUT, "outdoor/index.html"))) throw new Error("outdoor page missing");

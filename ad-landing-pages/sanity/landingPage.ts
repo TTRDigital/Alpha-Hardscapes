@@ -32,9 +32,10 @@ export const landingPageTypes = [
     fields: [
       defineField({ name: "slug", type: "slug", options: { source: "title" }, validation: (r: any) => r.required() }),
       str("title", "Browser title"), str("description", "Meta description", 3), str("ogTitle"), str("ogDescription"), str("ogImage", "Share image path"),
-      defineField({ name: "phone", type: "object", description: "Shown text and digits. The live call number comes from number.js (tracking number swap), this is the fallback.", fields: [str("display"), str("tel")] }),
+      defineField({ name: "phone", type: "object", description: "Shown text and digits. Every visitor sees this number; our own number swap is off (TTR-2206). Google's forwarding number (TRACKING.callLabel in scripts/render.mjs) looks for this exact text.", fields: [str("display"), str("tel")] }),
       defineField({ name: "header", type: "object", fields: [str("ctaLong"), str("ctaShort"), str("logo"), str("logoAlt")] }),
-      defineField({ name: "hero", type: "object", fields: [str("image"), str("imageAlt"), str("eyebrow"), str("headline", "Headline", 3), strs("paragraphs"), defineField({ name: "heroButtons", type: "boolean" }), str("galleryLabel"), str("formTitle"), str("button"), str("note", "Note under the form", 2), str("consent", "Consent line under the form", 2), str("source", "Lead source tag"), str("thanks", "Thank-you text ({phone} = number)", 2)] }),
+      defineField({ name: "hero", type: "object", fields: [str("image"), str("imageAlt"), str("eyebrow"), str("headline", "Headline", 3), str("subheadline", "Line under the headline", 2), strs("paragraphs"), defineField({ name: "heroButtons", type: "boolean" }), str("galleryLabel"), str("formTitle"), str("button"), str("note", "Note under the form", 2), str("consent", "Consent line under the form", 2), str("source", "Lead source tag"), str("thanks", "Thank-you text ({phone} = number)", 2)] }),
+      defineField({ name: "towns", title: "Towns we serve (under the hero)", type: "object", fields: [str("heading"), strs("items", "Towns")] }),
       defineField({ name: "sections", type: "array", of: ["lpBar", "lpAbout", "lpSplit", "lpSeason", "lpBenefits", "lpProjects", "lpWhy", "lpReviews", "lpArea", "lpFaq", "lpFinal"].map((type) => defineArrayMember({ type })) }),
       defineField({ name: "mobileBar", type: "object", fields: [str("call"), str("quote")] }),
     ],
