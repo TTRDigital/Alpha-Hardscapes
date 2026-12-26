@@ -6,7 +6,7 @@ const t = (s) => esc(s).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>").replace
 const ico = (n) => `<svg><use href="#i-${attr(n)}"/></svg>`;
 const SAFE_URL = (u) => (/^(https:\/\/|\/|#|tel:)/.test(u) ? u : "#");
 
-export const TRACKING = { awId: "AW-16968251670", formLabel: "RJK6COyQ89YcEJbyi5s_", phoneLabel: "wQkzCO-Q89YcEJbyi5s_" };
+export const TRACKING = { awId: "AW-16968251670", gaId: "G-M4EQ0CHFG6", formLabel: "RJK6COyQ89YcEJbyi5s_", phoneLabel: "wQkzCO-Q89YcEJbyi5s_" };
 const OS_FORM = "/api/season-lead"; // posts to TTR OS (/api/site/form) and the GHL webhook, see api/season-lead.ts
 
 export function render(c, { css, icons, script }) {
@@ -193,9 +193,9 @@ export function render(c, { css, icons, script }) {
 <meta property="og:image" content="${attr(c.ogImage || h.image)}">
 <link rel="icon" href="/images/logo.png">
 
-<!-- Google Ads tag, account 816-147-4744 -->
+<!-- Google Ads tag, account 816-147-4744, and the main site's GA4 property (counts visits only, not on previews) -->
 <script async src="https://www.googletagmanager.com/gtag/js?id=${TRACKING.awId}"></script>
-<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','${TRACKING.awId}');</script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','${TRACKING.awId}');if(/(^|\\.)alphahardscapes\\.com$/.test(location.hostname))gtag('config','${TRACKING.gaId}',{allow_google_signals:false,allow_ad_personalization_signals:false});</script>
 <!-- Call number: /number.js (Pro Wildlife version, Alpha site key); inert until the number pool exists in TTR OS. -->
 <script src="/number.js" defer></script>
 
