@@ -4,6 +4,20 @@ const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").
 const attr = (s) => esc(s).replace(/"/g, "&quot;");
 const t = (s) => esc(s).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>").replace(/\[\[(.+?)\]\]/g, '<span class="hl">$1</span>').replace(/\n/g, "<br>");
 const ico = (n) => `<svg><use href="#i-${attr(n)}"/></svg>`;
+// The big photos have smaller AVIF copies beside them, named <photo>-<width>.avif. [widths, sizes = how wide the photo is drawn].
+// A browser without AVIF, and any photo not listed here, gets the original. To add one: resize it, save it as AVIF (quality 50, keep the colour profile).
+const SPLIT = "(max-width: 1024px) max(427px, 100vw - 40px), 600px";
+const COPIES = {
+  "/images/hero-patio.jpg": [[1280, 1600, 1920, 2560], "max(533px, 100vw)"], // a phone draws it 900px wide, but behind a dark layer, the text and the form
+  "/images/patio-fire-pit.webp": [[900, 1300, 1920], SPLIT],
+  "/images/walkway-new-england.webp": [[900, 1300, 1440], SPLIT],
+};
+const photo = (src, alt, extra = "") => {
+  const img = `<img src="${attr(src)}" alt="${attr(alt)}"${extra}>`;
+  if (!Object.hasOwn(COPIES, src)) return img;
+  const [widths, sizes] = COPIES[src], stem = src.replace(/\.\w+$/, "");
+  return `<picture><source type="image/avif" srcset="${widths.map((w) => `${stem}-${w}.avif ${w}w`).join(", ")}" sizes="${sizes}">${img}</picture>`;
+};
 const SAFE_URL = (u) => (/^(https:\/\/|\/|#|tel:)/.test(u) ? u : "#");
 
 export const TRACKING = { awId: "AW-16968251670", formLabel: "RJK6COyQ89YcEJbyi5s_", phoneLabel: "wQkzCO-Q89YcEJbyi5s_" };
@@ -14,7 +28,7 @@ export function render(c, { css, icons, script }) {
     `<a class="${cls}" href="tel:${attr(ph.tel)}" data-phone-link>${t(label)}${icon ? " " + ico("phone") : ""}</a>`;
   const h = c.hero;
   const heroHtml = `<section class="hero">
-  <div class="hero-bg"><img src="${attr(h.image)}" alt="${attr(h.imageAlt)}"></div>
+  <div class="hero-bg">${photo(h.image, h.imageAlt, ' fetchpriority="high"')}</div>
   <div class="wrap">
     <div class="copy">
       ${h.eyebrow ? `<span class="eyebrow">${t(h.eyebrow)}</span>` : ""}
@@ -44,7 +58,7 @@ export function render(c, { css, icons, script }) {
 
   const R = {
     split: (s) => {
-      const img = `<div class="media ${attr(s.imageStyle || "img-a")}"><img src="${attr(s.image)}" alt="${attr(s.imageAlt)}"></div>`;
+      const img = `<div class="media ${attr(s.imageStyle || "img-a")}">${photo(s.image, s.imageAlt)}</div>`;
       const body = `<div>
       <h2>${t(s.heading)}</h2>
       ${(s.paragraphs || []).map((p) => `<p>${t(p)}</p>`).join("\n      ")}
