@@ -147,6 +147,8 @@ export function render(c, { css, icons, script }) {
     ${s.items.map((i) => `<details${i.open ? " open" : ""}><summary>${t(i.q)}</summary><p>${t(i.a)}</p></details>`).join("\n    ")}
   </div>
 </section>`,
+    // The footer's registration line: Connecticut wants the number in a home improvement contractor's advertising
+    // (Conn. Gen. Stat. 20-427). It is here, not in the content, so a page published from Sanity can't leave it out.
     final: (s) => `<section class="final">
   <div class="under"><img src="/images/torn-edge-lime.png" alt=""><div></div></div>
   <div class="wrap">
@@ -169,6 +171,7 @@ export function render(c, { css, icons, script }) {
       ${s.address || s.email ? `<p class="contact">${[s.address ? esc(s.address) : "", s.email ? `<a href="mailto:${attr(s.email)}">${esc(s.email)}</a>` : ""].filter(Boolean).join(" &nbsp;|&nbsp; ")}</p>` : ""}
       <hr>
       <small>${esc(s.copyright)} &nbsp;|&nbsp; <a href="${attr(SAFE_URL(s.privacyUrl))}">${t(s.privacyLabel)}</a></small>
+      <small>Alpha Hardscapes LLC · Connecticut Registered Home Improvement Contractor · HIC.0671972</small>
     </footer>
   </div>
 </section>`,
